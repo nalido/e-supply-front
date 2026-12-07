@@ -38,6 +38,8 @@ import {
 import {
   cuttingTaskSortOptions,
   DEFAULT_CUTTING_TASK_SORT,
+  getCuttingBedSaveError,
+  type CuttingBedSaveError,
   type CuttingTaskSort,
 } from './cutting/utils';
 
@@ -65,6 +67,7 @@ type BedUsageEditState = {
   open: boolean;
   submitting: boolean;
   calculating: boolean;
+  saveError?: CuttingBedSaveError;
   mode: 'create' | 'edit';
   record?: NonNullable<CuttingSheetDetail['bedRecords']>[number];
 };
@@ -395,6 +398,7 @@ const CuttingCompletedPage = () => {
 
   const submitBedUsageUpdate = async () => {
     if (!detailState.task?.workOrderId) return;
+    setBedUsageEditState((prev) => ({ ...prev, saveError: undefined }));
     try {
       const values = await bedUsageForm.validateFields();
       const items = buildBedItemsFromQtyMap(bedRecordQtyMap);
@@ -457,6 +461,10 @@ const CuttingCompletedPage = () => {
       if (formErrors.length > 0) {
         bedUsageForm.setFields(formErrors.map(([name, fieldError]) => ({ name, errors: [fieldError] })));
         message.warning(formErrors[0][1]);
+        return;
+      }
+      if (bedUsageEditState.mode === 'edit') {
+        setBedUsageEditState((prev) => ({ ...prev, saveError: getCuttingBedSaveError(error) }));
         return;
       }
       console.error('failed to save completed cutting bed', error);
@@ -661,6 +669,7 @@ const CuttingCompletedPage = () => {
         form={bedUsageForm}
         submitting={bedUsageEditState.submitting}
         calculating={bedUsageEditState.calculating}
+        saveError={bedUsageEditState.saveError}
         calculations={bedUsageCalculations}
         unconfiguredItems={bedUsageUnconfiguredItems}
         existingUsages={bedUsageEditState.record?.materialUsages ?? bedUsageEditState.record?.fabricUsages}

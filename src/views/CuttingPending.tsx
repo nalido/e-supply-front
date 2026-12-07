@@ -44,6 +44,8 @@ import {
 import {
   cuttingTaskSortOptions,
   DEFAULT_CUTTING_TASK_SORT,
+  getCuttingBedSaveError,
+  type CuttingBedSaveError,
   type CuttingTaskSort,
 } from './cutting/utils';
 
@@ -109,6 +111,7 @@ type BedRecordModalState = {
   task?: CuttingTask;
   submitting: boolean;
   calculating: boolean;
+  saveError?: CuttingBedSaveError;
   mode: 'create' | 'edit';
   record?: NonNullable<CuttingSheetDetail['bedRecords']>[number];
 };
@@ -672,6 +675,7 @@ const CuttingPendingPage = () => {
     if (!bedRecordState.task?.workOrderId) {
       return;
     }
+    setBedRecordState((prev) => ({ ...prev, saveError: undefined }));
     try {
       const values = await bedRecordForm.validateFields();
       const items = buildBedItems();
@@ -748,6 +752,10 @@ const CuttingPendingPage = () => {
           errors: [fieldError],
         })));
         message.warning(formErrors[0][1]);
+        return;
+      }
+      if (bedRecordState.mode === 'edit') {
+        setBedRecordState((prev) => ({ ...prev, saveError: getCuttingBedSaveError(error) }));
         return;
       }
       console.error('failed to record cutting bed data', error);
@@ -993,6 +1001,7 @@ const CuttingPendingPage = () => {
         form={bedRecordForm}
         submitting={bedRecordState.submitting}
         calculating={bedRecordState.calculating}
+        saveError={bedRecordState.saveError}
         calculations={bedMaterialCalculations}
         unconfiguredItems={bedUnconfiguredItems}
         existingUsages={bedRecordState.record?.materialUsages ?? bedRecordState.record?.fabricUsages}

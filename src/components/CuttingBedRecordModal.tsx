@@ -22,6 +22,7 @@ import {
   ExcelTextInput,
 } from './common/ExcelTable';
 import { sortColorValues, sortSizeValues } from '../utils/spec';
+import type { CuttingBedSaveError } from '../views/cutting/utils';
 
 const { Text } = Typography;
 
@@ -34,6 +35,7 @@ type Props = {
   form: FormInstance;
   submitting: boolean;
   calculating: boolean;
+  saveError?: CuttingBedSaveError;
   calculations: CuttingSheetMaterialCalculation[];
   unconfiguredItems: CuttingSheetUnconfiguredItem[];
   existingUsages?: CuttingSheetMaterialUsage[];
@@ -67,6 +69,7 @@ export default function CuttingBedRecordModal({
   form,
   submitting,
   calculating,
+  saveError,
   calculations,
   unconfiguredItems,
   existingUsages = [],
@@ -175,12 +178,23 @@ export default function CuttingBedRecordModal({
   );
   const submitDisabled = totalQty <= 0 || calculating;
   const footer = (
-    <Space>
-      <Button onClick={onCancel}>取消</Button>
-      <Button type="primary" loading={submitting} disabled={submitDisabled} onClick={onSubmit}>
-        {mode === 'edit' ? '保存并调整库存' : '确认并出库'}
-      </Button>
-    </Space>
+    <>
+      {saveError ? (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 12, textAlign: 'start' }}
+          message={saveError.title}
+          description={saveError.description}
+        />
+      ) : null}
+      <Space>
+        <Button onClick={onCancel}>取消</Button>
+        <Button type="primary" loading={submitting} disabled={submitDisabled} onClick={onSubmit}>
+          {mode === 'edit' ? '保存并调整库存' : '确认并出库'}
+        </Button>
+      </Space>
+    </>
   );
 
   return (

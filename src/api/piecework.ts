@@ -611,7 +611,8 @@ const adaptCuttingSheetDetail = (payload: CuttingSheetDetailPayload): CuttingShe
       cuttingPieceRate: Number.isFinite(Number(record.cuttingPieceRate))
         ? Number(record.cuttingPieceRate)
         : undefined,
-      materialUsages: (record.materialUsages ?? []).map(adaptCuttingSheetMaterialUsage),
+      materialUsages: (record.materialUsages?.length ? record.materialUsages : record.fabricUsages ?? [])
+        .map(adaptCuttingSheetMaterialUsage),
       fabricUsages: (record.fabricUsages ?? []).map(adaptCuttingSheetMaterialUsage),
       materialUsageEditable: record.materialUsageEditable === true,
       deletable: typeof record.deletable === 'boolean' ? record.deletable : undefined,
@@ -1088,7 +1089,7 @@ export const pieceworkService = {
       })),
     }, {
       params: { tenantId },
-      suppressGlobalValidationError: true,
+      suppressGlobalError: true,
     } as RequestConfigWithDataflow);
   },
 
