@@ -31,7 +31,7 @@ import type {
   MaterialStockExportResponse,
   MaterialIssueSpecificationOption,
 } from '../types/material-stock';
-import http from './http';
+import http, { type RequestConfigWithDataflow } from './http';
 import { requireTenantId, toBackendPage } from './request-context';
 
 const inflightRequests = new Map<string, Promise<unknown>>();
@@ -243,7 +243,7 @@ export const materialIssueService = {
         lineIds: payload.lineIds.map((id) => Number(id)),
         status: payload.status,
       },
-      { params: { tenantId } },
+      { params: { tenantId }, suppressGlobalError: true } as RequestConfigWithDataflow,
     );
     return response.data;
   },

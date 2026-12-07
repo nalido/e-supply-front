@@ -7,6 +7,7 @@ import { materialIssueService } from '../api/material-inventory';
 import { pieceworkService } from '../api/piecework';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ListImage from '../components/common/ListImage';
+import { buildFriendlyErrorFromUnknown } from '../utils/http-error';
 import type {
   MaterialIssueListParams,
   MaterialIssueRecord,
@@ -190,8 +191,11 @@ const MaterialIssueDetails = () => {
       setSelectedRowKeys([]);
       void loadList();
     } catch (error) {
-      console.error('failed to update issue status', error);
-      message.error('状态更新失败，请稍后重试');
+      const problem = buildFriendlyErrorFromUnknown(error);
+      Modal.error({
+        title: status === 'canceled' ? '取消领料失败' : '领料状态更新失败',
+        content: problem.description ?? problem.title,
+      });
     }
   };
 
