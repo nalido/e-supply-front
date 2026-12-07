@@ -235,8 +235,8 @@ const CuttingCompletedPage = () => {
         message.info('裁床单已回退到待裁列表');
       }
     } catch (error) {
-      console.error('failed to delete cutting bed', error);
-      message.error(error instanceof Error ? error.message : '删除床次失败');
+      const friendlyError = buildFriendlyErrorFromUnknown(error);
+      Modal.error({ title: '床次未删除', content: friendlyError.description ?? friendlyError.title });
     } finally {
       setDeletingBedKey(null);
     }

@@ -1117,7 +1117,8 @@ export const pieceworkService = {
       requestId: createUuid(),
     }, {
       params: { tenantId },
-    });
+      suppressGlobalError: true,
+    } as RequestConfigWithDataflow);
   },
 
   async getCuttingReport(params?: CuttingReportQueryParams): Promise<CuttingReportDataset> {

@@ -2,6 +2,7 @@ import { type Key, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import type { ColumnsType } from 'antd/es/table';
 import { Alert, Button, Card, Checkbox, Empty, Image, Modal, Popconfirm, Popover, Select, Space, Spin, Table, Tag, Tooltip, Typography, message } from 'antd';
 import { saleApi } from '../../api/sale';
+import { readOzonStock } from './ozon-product-display';
 import SaleChannelAccountSelect from '../../components/sale/SaleChannelAccountSelect';
 import stylesApi from '../../api/styles';
 import styleDetailApi from '../../api/style-detail';
@@ -226,21 +227,6 @@ const parseOzonAttributeEntries = (snapshot?: SnapshotPayload | null) =>
     })
     .filter((item): item is string => Boolean(item))
     .slice(0, 8);
-
-const resolveOzonStock = (snapshot?: SnapshotPayload | null) => {
-  if (typeof snapshot?.stock === 'number') {
-    return snapshot.stock;
-  }
-  const stockRows = snapshot?.stock_info?.stocks ?? snapshot?.stock_info?.items ?? [];
-  if (!stockRows.length) {
-    return null;
-  }
-  return stockRows.reduce((sum, item) => {
-    const rawValue = item.present ?? item.valid_stock_count ?? item.stock ?? item.available_stock_count;
-    const value = Number(rawValue);
-    return Number.isFinite(value) ? sum + value : sum;
-  }, 0);
-};
 
 const compareNullableText = (left?: string, right?: string) => {
   const leftValue = left?.trim() ?? '';
@@ -1246,7 +1232,7 @@ const SaleChannelMappings = () => {
         width: 100,
         render: (_, record) => {
           const snapshot = parsePlatformSnapshot(record.platformSnapshotJson);
-          const stock = resolveOzonStock(snapshot);
+          const stock = readOzonStock(snapshot).available;
           return <Typography.Text>{stock ?? '-'}</Typography.Text>;
         },
       },

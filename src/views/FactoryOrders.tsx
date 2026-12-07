@@ -73,6 +73,7 @@ import PrintPreviewModal from './factory-orders/PrintPreviewModal';
 import FactoryOrderCardList from './factory-orders/CardList';
 import AllocationCreateModal from './factory-orders/AllocationCreateModal';
 import ProgressActionModal from './factory-orders/ProgressActionModal';
+import { buildFriendlyErrorFromUnknown } from '../utils/http-error';
 import type {
   AllocationHistoryRow,
   AllocationQuantityMatrix,
@@ -1814,21 +1815,34 @@ const FactoryOrders = () => {
       ? dayjs(record.completedAt).format('YYYY-MM-DD HH:mm:ss')
       : '未记录';
     if (progressActionModal.stage.key === 'cutting') {
+      const isCuttingBed = record.source === 'CUTTING_SHEET_BED';
       Modal.confirm({
         title: '确认删除该条裁剪数据？',
-        content: `床次：${record.bedNumber ?? '-'}；录入时间：${completedAtLabel}；数量：${record.totalQty}`,
+        content: (
+          <Space direction="vertical" size={4}>
+            <span>{`床次 ${record.bedNumber ?? '-'}，${completedAtLabel} 录入，共 ${record.totalQty} 件`}</span>
+            {isCuttingBed && <span>将回退裁剪数量，并退回该床自动出库的用料。手工领料记录会保留。</span>}
+          </Space>
+        ),
         okText: '删除',
         okButtonProps: { danger: true },
         cancelText: '取消',
         onOk: async () => {
-          await factoryOrdersApi.deleteCuttingRecord(progressActionModal.order!.orderId, {
-            bedId: record.bedId,
-            bedNumber: record.bedNumber,
-            source: record.source,
-            workOrderId: record.workOrderId,
-            completedAt: record.completedAt!,
-            items: record.items,
-          });
+          try {
+            await factoryOrdersApi.deleteCuttingRecord(progressActionModal.order!.orderId, {
+              bedId: record.bedId,
+              bedNumber: record.bedNumber,
+              source: record.source,
+              workOrderId: record.workOrderId,
+              completedAt: record.completedAt!,
+              items: record.items,
+            });
+          } catch (error) {
+            if (!isCuttingBed) throw error;
+            const friendlyError = buildFriendlyErrorFromUnknown(error);
+            Modal.error({ title: '床次未删除', content: friendlyError.description ?? friendlyError.title });
+            return;
+          }
           message.success('裁剪数据已删除');
           await loadProgressStats(progressActionModal.order!.orderId, 'cutting');
           triggerReload();

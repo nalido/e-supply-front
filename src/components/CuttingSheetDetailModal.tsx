@@ -412,7 +412,7 @@ export default function CuttingSheetDetailModal({
                                 ) : (
                                   <Popconfirm
                                     title="确认删除该床次吗？"
-                                    description={`床次 ${record.bedNumber} 删除后会回退对应裁剪数量与用料。`}
+                                    description={`将回退床次 ${record.bedNumber} 的裁剪数量，并退回该床自动出库的用料。手工领料记录会保留。`}
                                     okText="删除"
                                     cancelText="取消"
                                     okButtonProps={{ danger: true, loading: deletingBedKey === (record.bedId ?? `${record.bedNumber}::${record.recordedAt ?? index}`) }}

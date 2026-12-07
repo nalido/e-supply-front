@@ -569,7 +569,7 @@ export default function OzonInventoryBatch({ accounts, selectedAccountId, onAcco
       render: (_, record) => (
         <Space direction="vertical" size={4}>
           <Text>可售：{record.stockPresent ?? '--'}</Text>
-          <Text type="secondary">锁定：{record.stockReserved ?? 0}</Text>
+          <Text type="secondary">锁定：{record.stockReserved ?? '--'}</Text>
           {record.price ? <Text type="secondary">{record.price} {record.currencyCode || ''}</Text> : null}
         </Space>
       ),

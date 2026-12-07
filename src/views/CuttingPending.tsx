@@ -398,8 +398,8 @@ const CuttingPendingPage = () => {
       setReloadToken((prev) => prev + 1);
       await loadSheetDetail(detailState.task, { silent: true });
     } catch (error) {
-      console.error('failed to delete cutting bed', error);
-      message.error(error instanceof Error ? error.message : '删除床次失败');
+      const friendlyError = buildFriendlyErrorFromUnknown(error);
+      Modal.error({ title: '床次未删除', content: friendlyError.description ?? friendlyError.title });
     } finally {
       setDeletingBedKey(null);
     }

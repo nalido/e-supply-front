@@ -129,21 +129,29 @@ const firstImageFromSnapshot = (snapshot: JsonRecord) => {
   return undefined;
 };
 
-const firstStockNumber = (snapshot: JsonRecord, keys: string[]) => {
-  const stockInfo = isRecord(snapshot.stock_info) ? snapshot.stock_info : {};
-  const stocks = arrayFrom(stockInfo.stocks);
-  for (const stock of stocks) {
-    if (!isRecord(stock)) continue;
-    for (const key of keys) {
-      const value = numberFrom(stock[key]);
-      if (value !== undefined) return value;
-    }
-  }
+const stockField = (row: JsonRecord, keys: string[]) => {
   for (const key of keys) {
-    const value = numberFrom(stockInfo[key]);
-    if (value !== undefined) return value;
+    const raw = row[key];
+    if (typeof raw !== 'number' && (typeof raw !== 'string' || !/^[+-]?\d+$/.test(raw.trim()))) continue;
+    const count = Number(raw);
+    if (Number.isSafeInteger(count)) return count;
   }
   return undefined;
+};
+
+export const readOzonStock = (snapshot: unknown) => {
+  const product = isRecord(snapshot) ? snapshot : {};
+  const stockInfo = isRecord(product.stock_info) ? product.stock_info : {};
+  const stocks = arrayFrom(stockInfo.stocks);
+  const rows = (stocks.length ? stocks : arrayFrom(stockInfo.items)).filter(isRecord);
+  const total = (keys: string[]) => {
+    const counts = rows.map(row => stockField(row, keys)).filter(count => count !== undefined);
+    return counts.length ? counts.reduce((sum, count) => sum + count, 0) : stockField(stockInfo, keys);
+  };
+  return {
+    available: total(['present', 'valid_stock_count', 'stock', 'available_stock_count']) ?? stockField(product, ['stock']),
+    reserved: total(['reserved', 'reserved_stock_count']),
+  };
 };
 
 const normalizeGroupText = (value?: string | null) => value?.trim().toLowerCase() || '';
@@ -173,6 +181,7 @@ export const isSuspiciousHistoryRow = (row: OzonProductDisplaySource) => {
 
 export const resolveOzonProductDisplayInfo = (row: OzonProductDisplaySource): OzonProductDisplayInfo => {
   const snapshot = parseJson(row.platformSnapshotJson);
+  const stock = readOzonStock(snapshot);
   const normalizedAttributes = parseJson(row.normalizedAttributesJson);
   const attributes = collectAttributeMap(normalizedAttributes, snapshot);
   const rawSnapshot = isRecord(snapshot.raw) ? snapshot.raw : {};
@@ -242,8 +251,8 @@ export const resolveOzonProductDisplayInfo = (row: OzonProductDisplaySource): Oz
     platformStatus: textFrom(row.platformStatus, snapshot.visibility, snapshot.status, snapshot.state),
     price: textFrom(isRecord(snapshot.price_info) && isRecord(snapshot.price_info.price) ? snapshot.price_info.price.price : undefined, snapshot.price),
     currencyCode: textFrom(isRecord(snapshot.price_info) && isRecord(snapshot.price_info.price) ? snapshot.price_info.price.currency_code : undefined, snapshot.currency_code),
-    stockPresent: firstStockNumber(snapshot, ['present', 'valid_stock_count', 'stock', 'available_stock_count']),
-    stockReserved: firstStockNumber(snapshot, ['reserved', 'reserved_stock_count']),
+    stockPresent: stock.available,
+    stockReserved: stock.reserved,
     factoryStyleNo,
     spuKey,
     skcKey,

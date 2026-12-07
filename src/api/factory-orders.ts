@@ -1,4 +1,4 @@
-import http from './http';
+import http, { type RequestConfigWithDataflow } from './http';
 import type {
   FactoryOrderDetailSummary,
   FactoryOrderItem,
@@ -746,7 +746,7 @@ export const factoryOrdersApi = {
     await http.post(
       `/api/v1/production-orders/${orderId}/progress/cutting-records/delete`,
       payload,
-      { params: { tenantId } },
+      { params: { tenantId }, suppressGlobalError: payload.source === 'CUTTING_SHEET_BED' } as RequestConfigWithDataflow,
     );
   },
 
