@@ -20,6 +20,7 @@ export type FactoryOrderProgress = {
 };
 
 export type FactoryOrderItem = {
+  remarks?: string;
   id: string;
   code: string;
   styleCode?: string;
@@ -75,6 +76,7 @@ export type FactoryOrderStatusSummary = {
 };
 
 export type FactoryOrderTableRow = {
+  remarks?: string;
   id: string;
   orderCode: string;
   styleCode: string;

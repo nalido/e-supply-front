@@ -9,7 +9,25 @@ import type {
 } from '../types';
 import { fromBackendPage, requireNumericTenantId, toBackendPage } from './request-context';
 
+export type FactoryOrderCriteria = {
+  orderNo?: string;
+  styleCode?: string;
+  styleName?: string;
+  customer?: string;
+  factory?: string;
+  merchandiser?: string;
+  remarks?: string;
+  startPlaced?: string;
+  endPlaced?: string;
+  quantityMin?: number;
+  quantityMax?: number;
+  productionStage?: string;
+  progressMin?: number;
+  progressMax?: number;
+};
+
 export type FactoryOrdersQuery = {
+  criteria?: FactoryOrderCriteria;
   status?: string | string[];
   materialStatus?: string;
   startDelivery?: string;
@@ -302,6 +320,7 @@ type CompletionFlag = {
 };
 
 type BackendFactoryOrderCard = CompletionFlag & {
+  remarks?: string | null;
   id: number;
   code: string;
   styleCode?: string;
@@ -327,6 +346,7 @@ type BackendFactoryOrderCard = CompletionFlag & {
 };
 
 type BackendFactoryOrderTableRow = CompletionFlag & {
+  remarks?: string | null;
   id: number;
   orderCode: string;
   styleCode: string;
@@ -433,6 +453,7 @@ const adaptProgress = (progress: BackendFactoryOrderProgress): FactoryOrderProgr
 });
 
 const adaptCard = (card: BackendFactoryOrderCard): FactoryOrderItem => ({
+  remarks: card.remarks?.trim() || undefined,
   id: String(card.id),
   code: card.code,
   styleCode: card.styleCode,
@@ -459,6 +480,7 @@ const adaptCard = (card: BackendFactoryOrderCard): FactoryOrderItem => ({
 });
 
 const adaptTableRow = (row: BackendFactoryOrderTableRow): FactoryOrderTableRow => ({
+  remarks: row.remarks?.trim() || undefined,
   id: String(row.id),
   orderCode: row.orderCode,
   styleCode: row.styleCode,
@@ -608,6 +630,7 @@ const buildQueryParams = (params?: FactoryOrdersQuery) => {
     return {};
   }
   return {
+    ...params.criteria,
     status: params.status,
     materialStatus: normalizeMaterialStatus(params.materialStatus),
     startDelivery: params.startDelivery,
@@ -842,6 +865,10 @@ export const factoryOrdersApi = {
     const body = {
       tenantId,
       statuses: params.status ? (Array.isArray(params.status) ? params.status : [params.status]) : undefined,
+      materialStatuses: params.materialStatus ? [normalizeMaterialStatus(params.materialStatus)] : undefined,
+      startDelivery: params.startDelivery,
+      endDelivery: params.endDelivery,
+      criteria: params.criteria,
       keyword: params.keyword,
       includeCompleted: params.includeCompleted,
       sort: params.sort,

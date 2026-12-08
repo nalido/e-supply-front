@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { ColumnsType } from 'antd/es/table';
 import type { RcFile } from 'antd/es/upload';
 import {
+  App as AntdApp,
   Button,
   Card,
   Checkbox,
@@ -43,6 +44,7 @@ import type {
 } from '../types';
 import {
   factoryOrdersApi,
+  type FactoryOrdersQuery,
   type FactoryOrderCostDetail,
   type FactoryOrderMaterialDetail,
   type FactoryOrderProgressNode,
@@ -71,6 +73,7 @@ import CostDetailModal from './factory-orders/CostDetailModal';
 import MaterialDetailModal from './factory-orders/MaterialDetailModal';
 import PrintPreviewModal from './factory-orders/PrintPreviewModal';
 import FactoryOrderCardList from './factory-orders/CardList';
+import OrderFiltersPanel, { type OrderFilters } from './factory-orders/OrderFilters';
 import AllocationCreateModal from './factory-orders/AllocationCreateModal';
 import ProgressActionModal from './factory-orders/ProgressActionModal';
 import { buildFriendlyErrorFromUnknown } from '../utils/http-error';
@@ -118,6 +121,7 @@ import {
 const { Text } = Typography;
 
 const FactoryOrders = () => {
+  const { message: exportMessage } = AntdApp.useApp();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const keywordParam = searchParams.get('keyword')?.trim() ?? '';
@@ -142,6 +146,24 @@ const FactoryOrders = () => {
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [activeStatus, setActiveStatus] = useState<OverallStatus>(initialStatus);
   const [sortKey, setSortKey] = useState(DEFAULT_FACTORY_ORDER_SORT);
+  const [orderFilters, setOrderFilters] = useState<OrderFilters>({});
+  const statusFromFilter = orderFilters.orderStatus
+    ? statusQueryMap.completed.includes(orderFilters.orderStatus) ? 'completed' : 'unfinished'
+    : undefined;
+  const displayedStatus = statusFromFilter ?? activeStatus;
+  const hasFilters = Boolean(appliedKeyword) || Object.values(orderFilters).some((value) => value != null && value !== '');
+  const orderQuery = useMemo<FactoryOrdersQuery>(() => {
+    const { orderStatus, materialStatus, startDelivery, endDelivery, ...criteria } = orderFilters;
+    return {
+      status: orderStatus ? [orderStatus] : statusQueryMap[activeStatus],
+      keyword: appliedKeyword,
+      sort: sortKey,
+      criteria,
+      materialStatus,
+      startDelivery,
+      endDelivery,
+    };
+  }, [activeStatus, appliedKeyword, orderFilters, sortKey]);
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     if (typeof window !== 'undefined') {
       const stored = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
@@ -292,12 +314,8 @@ const FactoryOrders = () => {
     const loadCards = async () => {
       setLoadingCards(true);
       try {
-        const backendStatuses = statusQueryMap[activeStatus];
         const response = await factoryOrdersApi.getCards({
-          status: backendStatuses,
-          keyword: appliedKeyword,
-          includeCompleted: activeStatus !== 'unfinished',
-          sort: sortKey,
+          ...orderQuery,
           page: cardPage,
           pageSize: cardPageSize,
         });
@@ -321,19 +339,15 @@ const FactoryOrders = () => {
     return () => {
       cancelled = true;
     };
-  }, [activeStatus, appliedKeyword, sortKey, cardPage, cardPageSize, reloadFlag]);
+  }, [orderQuery, cardPage, cardPageSize, reloadFlag]);
 
   useEffect(() => {
     let cancelled = false;
     const loadTable = async () => {
       setLoadingTable(true);
       try {
-        const backendStatuses = statusQueryMap[activeStatus];
         const response = await factoryOrdersApi.getTable({
-          status: backendStatuses,
-          keyword: appliedKeyword,
-          includeCompleted: activeStatus !== 'unfinished',
-          sort: sortKey,
+          ...orderQuery,
           page: tablePage,
           pageSize: tablePageSize,
         });
@@ -357,7 +371,7 @@ const FactoryOrders = () => {
     return () => {
       cancelled = true;
     };
-  }, [activeStatus, appliedKeyword, sortKey, tablePage, tablePageSize, reloadFlag]);
+  }, [orderQuery, tablePage, tablePageSize, reloadFlag]);
 
   const currentVisibleIds = useMemo(
     () => (viewMode === 'card'
@@ -381,6 +395,7 @@ const FactoryOrders = () => {
     setSearchValue(nextKeyword);
     setAppliedKeyword(nextKeyword);
     setActiveStatus(nextStatus);
+    setOrderFilters({});
     resetPagination();
   }, [keywordParam, resetPagination, statusParam]);
 
@@ -402,6 +417,12 @@ const FactoryOrders = () => {
       setAppliedKeyword('');
       resetPagination();
     }
+  };
+
+  const handleApplyFilters = (filters: OrderFilters) => {
+    setOrderFilters(filters);
+    setSelectedOrderIds([]);
+    resetPagination();
   };
 
   const handleRefresh = () => {
@@ -434,27 +455,23 @@ const FactoryOrders = () => {
 
   const handleExport = async (selectedOnly: boolean) => {
     if (selectedOnly && selectedOrderIds.length === 0) {
-      message.warning('请先勾选需要导出的订单');
+      exportMessage.warning('请先勾选需要导出的订单');
       return;
     }
     try {
       setExporting(true);
-      const backendStatuses = statusQueryMap[activeStatus];
       const response = await factoryOrdersApi.exportOrders({
-        status: backendStatuses,
-        keyword: appliedKeyword,
-        includeCompleted: activeStatus !== 'unfinished',
-        sort: sortKey,
+        ...orderQuery,
         orderIds: selectedOnly ? selectedOrderIds : undefined,
       });
       if (response.fileUrl) {
-        message.success(`已生成导出文件：${response.fileUrl}`);
+        exportMessage.success(`已生成导出文件：${response.fileUrl}`);
       } else {
-        message.success('已生成导出任务，请稍后在下载中心查看');
+        exportMessage.success('已生成导出任务，请稍后在下载中心查看');
       }
     } catch (error) {
       console.error('failed to export factory orders', error);
-      message.error('导出失败，请稍后重试');
+      exportMessage.error('导出失败，请稍后重试');
     } finally {
       setExporting(false);
     }
@@ -2211,7 +2228,7 @@ const FactoryOrders = () => {
     {
       title: '订单号',
       dataIndex: 'orderCode',
-      width: 160,
+      width: 200,
       fixed: 'left',
       render: (value: string, record) => (
         <Space size={4}>
@@ -2223,26 +2240,33 @@ const FactoryOrders = () => {
         </Space>
       ),
     },
-    { title: '款号', dataIndex: 'styleCode', width: 140 },
-    { title: '款名', dataIndex: 'styleName', width: 220, ellipsis: true },
+    { title: '款号', dataIndex: 'styleCode', width: 135 },
+    { title: '款名', dataIndex: 'styleName', width: 165, ellipsis: true },
+    {
+      title: '备注',
+      dataIndex: 'remarks',
+      width: 200,
+      ellipsis: true,
+      render: (value?: string) => value || '—',
+    },
     {
       title: '下单数量',
       dataIndex: 'orderQuantity',
-      width: 120,
+      width: 95,
       align: 'right',
       render: (value: number) => `${value.toLocaleString()} 件`,
     },
     {
       title: '物料状态',
       dataIndex: 'materialStatus',
-      width: 140,
+      width: 105,
       render: (value: string) =>
         value && value !== 'PENDING' ? <Tag color={getMaterialTagColor(value)}>{getMaterialStatusLabel(value)}</Tag> : '-',
     },
     {
       title: '生产进度',
       dataIndex: 'productionPercent',
-      width: 200,
+      width: 135,
       render: (_value: number, record) => (
         <div className="factory-orders-table-progress">
           <Progress percent={record.productionPercent} showInfo={false} size="small" />
@@ -2250,13 +2274,14 @@ const FactoryOrders = () => {
         </div>
       ),
     },
-    { title: '预计交货日期', dataIndex: 'expectedDelivery', width: 160 },
-    { title: '跟单员', dataIndex: 'merchandiser', width: 120 },
+    { title: '下单日期', dataIndex: 'orderDate', width: 105 },
+    { title: '预计交货日期', dataIndex: 'expectedDelivery', width: 125 },
+    { title: '跟单员', dataIndex: 'merchandiser', width: 100 },
     {
       title: '操作',
       dataIndex: 'actions',
       fixed: 'right',
-      width: 260,
+      width: 190,
       render: (_value, record) => (
         <Space size={[4, 0]} wrap>
           <Button
@@ -2609,7 +2634,7 @@ const FactoryOrders = () => {
       total={cardTotal}
       page={cardPage}
       pageSize={cardPageSize}
-      appliedKeyword={appliedKeyword}
+      hasFilters={hasFilters}
       selectedOrderIds={selectedOrderIds}
       onToggleOrder={handleToggleOrder}
       onPageChange={(page, size) => {
@@ -2630,7 +2655,7 @@ const FactoryOrders = () => {
 
   const renderTableView = () => {
     if (!loadingTable && tableOrders.length === 0) {
-      return <Empty description={appliedKeyword ? '未找到匹配的工厂订单' : '暂无工厂订单'} />;
+      return <Empty description={hasFilters ? '未找到匹配的工厂订单' : '暂无工厂订单'} />;
     }
 
     return (
@@ -2656,7 +2681,7 @@ const FactoryOrders = () => {
             }
           },
         }}
-        scroll={{ x: 1200 }}
+        scroll={{ x: 1600 }}
       />
     );
   };
@@ -2705,10 +2730,11 @@ const FactoryOrders = () => {
             <Select
               className="factory-orders-status-select"
               options={statusFilterOptions}
-              value={activeStatus}
+              value={displayedStatus}
               placeholder="完成状态"
-              onChange={(value) => {
+              onSelect={(value) => {
                 setActiveStatus(value as OverallStatus);
+                setOrderFilters((filters) => filters.orderStatus ? { ...filters, orderStatus: undefined } : filters);
                 resetPagination();
               }}
             />
@@ -2731,12 +2757,13 @@ const FactoryOrders = () => {
               className="factory-orders-search-field"
               testId="factory-orders-search-input"
             />
+            <OrderFiltersPanel value={orderFilters} onApply={handleApplyFilters} />
             <Button onClick={() => {
               setSearchValue('');
               setAppliedKeyword('');
               setSortKey(DEFAULT_FACTORY_ORDER_SORT);
               setActiveStatus('unfinished');
-              resetPagination();
+              handleApplyFilters({});
             }}>
               重置
             </Button>
@@ -2758,7 +2785,7 @@ const FactoryOrders = () => {
             <span><i className="pending" />待处理</span>
             <span><i className="overcut" />异常</span>
             <Text type="secondary">
-              {statusFilterOptions.find((item) => item.value === activeStatus)?.label ?? activeStatus}
+              {statusFilterOptions.find((item) => item.value === displayedStatus)?.label ?? displayedStatus}
             </Text>
           </div>
         </div>

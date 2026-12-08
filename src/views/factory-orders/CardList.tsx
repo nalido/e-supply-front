@@ -43,7 +43,7 @@ type Props = {
   total: number;
   page: number;
   pageSize: number;
-  appliedKeyword: string;
+  hasFilters: boolean;
   selectedOrderIds: string[];
   onToggleOrder: (orderId: string, checked: boolean) => void;
   onPageChange: (page: number, size?: number) => void;
@@ -129,7 +129,7 @@ export default function FactoryOrderCardList({
   total,
   page,
   pageSize,
-  appliedKeyword,
+  hasFilters,
   selectedOrderIds,
   onToggleOrder,
   onPageChange,
@@ -160,7 +160,7 @@ export default function FactoryOrderCardList({
   }
 
   if (!loading && orders.length === 0) {
-    return <Empty description={appliedKeyword ? '未找到匹配的工厂订单' : '暂无工厂订单'} />;
+    return <Empty description={hasFilters ? '未找到匹配的工厂订单' : '暂无工厂订单'} />;
   }
 
   return (
@@ -236,6 +236,13 @@ export default function FactoryOrderCardList({
                     </Dropdown>
                   </Space>
                 </div>
+
+                {order.remarks && (
+                  <div className="factory-order-card-remarks">
+                    <span>备注</span>
+                    <div>{order.remarks}</div>
+                  </div>
+                )}
 
                 <div className="factory-order-card-body">
                   <div className="factory-order-product-column">
