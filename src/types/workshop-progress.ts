@@ -24,6 +24,7 @@ export type WorkshopProgressOrder = {
   orderDate: string;
   deliveryDate: string;
   thumbnail: string;
+  unit?: string;
   orderQuantity: number;
   cuttingQuantity: number;
   status: WorkshopOrderStatus;

@@ -64,6 +64,7 @@ const createOrderSnapshot = (order: FactoryOrderItem): OrderActionSnapshot => ({
   expectedDelivery: order.expectedDelivery,
   materialStatus: order.materialStatus,
   orderQuantity: Number(order.quantityValue),
+  unit: order.unit,
   deletable: order.deletable,
   deleteBlockedReason: order.deleteBlockedReason,
 });
@@ -88,11 +89,13 @@ const formatOrderTag = (tag: string): string | null => {
 const getProgressStatusContent = (
   stage: FactoryOrderProgress,
   quantityValue: string,
+  unit?: string,
 ) => {
+  const displayUnit = unit ?? '件';
   const { breakdown, isCompleted, isInProgress, isOrderPlaced } = resolveProgressStageState(stage);
   if (isOrderPlaced) {
     return {
-      primary: `${quantityValue} 件`,
+      primary: `${quantityValue} ${displayUnit}`,
       secondary: undefined,
     };
   }
@@ -101,8 +104,8 @@ const getProgressStatusContent = (
     const completedQuantity = Math.max(0, Number(stage.completedQuantity ?? 0) || 0);
     const allocatedQuantity = Math.max(0, Number(stage.allocatedQuantity ?? 0) || 0);
     return {
-      primary: `已完成 ${completedQuantity} / ${orderedQuantity} 件`,
-      secondary: stage.key === 'sewing' ? `已领取 ${allocatedQuantity} 件` : undefined,
+      primary: `已完成 ${completedQuantity} / ${orderedQuantity} ${displayUnit}`,
+      secondary: stage.key === 'sewing' ? `已领取 ${allocatedQuantity} ${displayUnit}` : undefined,
     };
   }
   if (isCompleted) {
@@ -275,7 +278,7 @@ export default function FactoryOrderCardList({
                     <div className="factory-order-facts">
                       <div className="factory-order-fact">
                         <span>数量</span>
-                        <span className="factory-order-fact-value">{order.quantityValue} 件</span>
+                        <span className="factory-order-fact-value">{`${order.quantityValue} ${order.unit ?? '件'}`}</span>
                       </div>
                       <div className="factory-order-fact">
                         <span>下单</span>
@@ -316,7 +319,7 @@ export default function FactoryOrderCardList({
                             && (!isCompleted || repeatOpen)
                             && (!effectiveBlockedStage || alwaysViewable),
                           );
-                          const statusContent = getProgressStatusContent(stage, order.quantityValue);
+                          const statusContent = getProgressStatusContent(stage, order.quantityValue, order.unit);
                           const iconContent = stageBreakdown ? (
                             <span className="factory-order-progress-icon-percent">
                               {`${stageBreakdown.completedPercent}%`}

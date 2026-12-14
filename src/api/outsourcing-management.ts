@@ -28,6 +28,7 @@ type BackendOutsourcingListItem = {
   orderNo: string;
   styleNo: string;
   styleName: string;
+  unit?: string;
   styleImage?: string;
   processorId: number;
   processorName: string;
@@ -102,6 +103,7 @@ type BackendOutsourcingDetail = {
   orderNo?: string;
   styleNo?: string;
   styleName?: string;
+  unit?: string;
   processorName?: string;
   processStep?: string;
   dispatchQty?: number;
@@ -138,6 +140,7 @@ const adaptRecord = (item: BackendOutsourcingListItem): OutsourcingManagementLis
   orderNo: item.orderNo,
   styleNo: item.styleNo,
   styleName: item.styleName,
+  unit: item.unit,
   styleImage: item.styleImage,
   processorId: String(item.processorId),
   processorName: item.processorName,
@@ -161,6 +164,7 @@ const adaptDetail = (payload: BackendOutsourcingDetail): OutsourcingOrderDetail 
   orderNo: payload.orderNo ?? '',
   styleNo: payload.styleNo ?? '',
   styleName: payload.styleName ?? '',
+  unit: payload.unit,
   processorName: payload.processorName ?? '-',
   processStep: payload.processStep ?? '-',
   dispatchQty: Number(payload.dispatchQty ?? 0),

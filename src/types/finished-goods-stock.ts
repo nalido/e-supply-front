@@ -31,6 +31,7 @@ export type FinishedGoodsStockRecord = {
   customerName?: string;
   styleNo?: string;
   styleName?: string;
+  unit?: string;
   color?: string;
   size?: string;
   sku?: string;

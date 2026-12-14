@@ -244,10 +244,10 @@ const FinishedGoodsInventoryReport = () => {
           <Card title="成品出入库对比表（年）">
             <Row gutter={16} style={{ marginBottom: 16 }}>
               <Col span={12}>
-                <StatCard title="入库合计" value={aggregation.inboundTotal} unit="件" valueFormatter={formatQuantity} />
+                <StatCard title="入库合计" value={aggregation.inboundTotal} valueFormatter={formatQuantity} />
               </Col>
               <Col span={12}>
-                <StatCard title="出库合计" value={aggregation.outboundTotal} unit="件" valueFormatter={formatQuantity} />
+                <StatCard title="出库合计" value={aggregation.outboundTotal} valueFormatter={formatQuantity} />
               </Col>
             </Row>
             {aggregationLoading ? (
@@ -256,7 +256,7 @@ const FinishedGoodsInventoryReport = () => {
               <MonthlyDualColumnChart
                 data={chartData}
                 valueFormatter={(value) => `${formatQuantity(value)}`}
-                tooltipValueFormatter={(value) => `${formatQuantity(value)} 件`}
+                tooltipValueFormatter={formatQuantity}
               />
             ) : (
               <Empty description="暂无出入库数据" />
@@ -319,10 +319,10 @@ const FinishedGoodsInventoryReport = () => {
                   <Text strong>合计</Text>
                 </Table.Summary.Cell>
                 <Table.Summary.Cell index={4} align="right">
-                  {`${formatQuantity(listSummary.inboundTotal)} 件`}
+                  {formatQuantity(listSummary.inboundTotal)}
                 </Table.Summary.Cell>
                 <Table.Summary.Cell index={5} align="right">
-                  {`${formatQuantity(listSummary.outboundTotal)} 件`}
+                  {formatQuantity(listSummary.outboundTotal)}
                 </Table.Summary.Cell>
                 <Table.Summary.Cell index={6} align="right">--</Table.Summary.Cell>
               </Table.Summary.Row>

@@ -232,9 +232,9 @@ const FinishedGoodsOtherInbound = () => {
   }, [form, formModal, meta]);
 
   const metaByStyle = useMemo(() => {
-    const map = new Map<string, { colors: string[]; sizes: string[] }>();
+    const map = new Map<string, { colors: string[]; sizes: string[]; unit?: string }>();
     meta?.styles.forEach((style) => {
-      map.set(style.id, { colors: style.colors, sizes: style.sizes });
+      map.set(style.id, { colors: style.colors, sizes: style.sizes, unit: style.unit });
     });
     return map;
   }, [meta]);
@@ -301,7 +301,7 @@ const FinishedGoodsOtherInbound = () => {
       dataIndex: 'inboundQty',
       width: 120,
       align: 'right',
-      render: (value: number) => `${formatQuantity(value)} 件`,
+      render: (value: number, record) => `${formatQuantity(value)} ${record.unit ?? '件'}`,
     },
     {
       title: '收货时间',
@@ -362,7 +362,7 @@ const FinishedGoodsOtherInbound = () => {
       dataIndex: 'inboundQty',
       width: 140,
       align: 'right',
-      render: (value: number) => `${formatQuantity(value)} 件`,
+      render: (value: number) => formatQuantity(value),
     },
     {
       title: '平均单价',
@@ -498,7 +498,7 @@ const FinishedGoodsOtherInbound = () => {
       <Col xs={12} sm={8} md={6} lg={5}>
         <div>
           <Text type="secondary">入库数量合计</Text>
-          <div style={{ fontSize: 18, fontWeight: 600 }}>{`${formatQuantity(listState.summary.inboundQty)} 件`}</div>
+          <div style={{ fontSize: 18, fontWeight: 600 }}>{formatQuantity(listState.summary.inboundQty)}</div>
         </div>
       </Col>
       <Col xs={12} sm={8} md={6} lg={5}>
@@ -524,7 +524,7 @@ const FinishedGoodsOtherInbound = () => {
         <Table.Summary.Cell index={0} colSpan={viewMode === 'spec' ? 13 : 8}>
           <Space size={24} wrap>
             <Text strong>合计</Text>
-            <Text type="secondary">入库数量：{formatQuantity(listState.summary.inboundQty)} 件</Text>
+            <Text type="secondary">入库数量：{formatQuantity(listState.summary.inboundQty)}</Text>
             <Text type="secondary">入库金额：{formatCurrency(listState.summary.amount)}</Text>
             {viewMode === 'date' ? (
               <Text type="secondary">单据数：{formatQuantity(totalTickets)}</Text>
@@ -751,7 +751,7 @@ const FinishedGoodsOtherInbound = () => {
                 label="入库数量"
                 rules={[{ required: true, message: '请输入入库数量' }]}
               >
-                <InputNumber min={1} precision={0} style={{ width: '100%' }} suffix="件" />
+                <InputNumber min={1} precision={0} style={{ width: '100%' }} suffix={styleMeta?.unit ?? '件'} />
               </Form.Item>
             </Col>
             <Col span={12}>

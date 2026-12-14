@@ -13,6 +13,7 @@ export interface SequentialProcessStage {
 }
 
 export interface SequentialProcessRecord {
+  unit?: string;
   id: string;
   orderNumber: string;
   styleNumber: string;

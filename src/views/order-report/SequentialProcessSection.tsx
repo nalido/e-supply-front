@@ -173,14 +173,14 @@ const SequentialProcessSection = () => {
         dataIndex: 'plannedQuantity',
         width: 140,
         align: 'right',
-        render: (value: number) => `${formatQuantity(value)} 件`,
+        render: (value: number, record) => `${formatQuantity(value)} ${record.unit || '件'}`,
       },
       {
         title: '已完成',
         dataIndex: 'totalQuantity',
         width: 140,
         align: 'right',
-        render: (value: number) => `${formatQuantity(value)} 件`,
+        render: (value: number, record) => `${formatQuantity(value)} ${record.unit || '件'}`,
       },
       {
         title: '首票时间',
@@ -214,7 +214,7 @@ const SequentialProcessSection = () => {
                   {`${stage.sequence}. ${stage.processName}`}
                 </Tag>
                 <div style={{ fontSize: 12, color: '#8c8c8c' }}>
-                  {formatQuantity(stage.quantity)} 件 · {stage.progressPercent}%
+                  {formatQuantity(stage.quantity)} {record.unit || '件'} · {stage.progressPercent}%
                 </div>
                 {stage.firstRecordedAt ? (
                   <Text type="secondary" style={{ fontSize: 12 }}>

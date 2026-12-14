@@ -218,7 +218,7 @@ export default function CuttingBedRecordModal({
             style={{ marginBottom: 16 }}
             message={mode === 'edit'
               ? '可校正本床的实裁数量、裁剪人、工价和物料用量；保存后系统会同步调整库存、费用和生产进度。'
-              : '填写本床次各颜色尺码的实裁件数后，系统会自动刷新所需面料和辅料。'}
+              : '填写本床次各颜色尺码的实裁数量后，系统会自动刷新所需面料和辅料。'}
           />
           {mode === 'create' && !detail?.startedAt ? (
               <Form.Item

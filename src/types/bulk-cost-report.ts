@@ -32,6 +32,7 @@ export interface BulkCostOrderItem {
   orderStatus: string;
   customerId: string;
   customerName: string;
+  unit?: string;
   calculatedQty: number;
   receivedQty: number;
   unitPrice: number;

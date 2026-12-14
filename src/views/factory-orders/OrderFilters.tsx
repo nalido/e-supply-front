@@ -186,18 +186,18 @@ const OrderFiltersPanel = ({ value, onApply }: OrderFiltersProps) => {
             <Form.Item label="下单数量" className="factory-orders-filter-range-item">
               <div className="factory-orders-filter-range">
                 <Form.Item name="quantityMin" noStyle>
-                  <InputNumber min={0} precision={0} aria-label="最少下单数量" placeholder="最少件数" />
+                  <InputNumber min={0} precision={0} aria-label="最少下单数量" placeholder="最少数量" />
                 </Form.Item>
                 <span>至</span>
                 <Form.Item name="quantityMax" noStyle dependencies={['quantityMin']} rules={[
                   ({ getFieldValue }) => ({
                     validator: (_, max) => max != null && getFieldValue('quantityMin') != null
                       && max < getFieldValue('quantityMin')
-                      ? Promise.reject(new Error('最多件数不能小于最少件数'))
+                      ? Promise.reject(new Error('最多数量不能小于最少数量'))
                       : Promise.resolve(),
                   }),
                 ]}>
-                  <InputNumber min={0} precision={0} aria-label="最多下单数量" placeholder="最多件数" />
+                  <InputNumber min={0} precision={0} aria-label="最多下单数量" placeholder="最多数量" />
                 </Form.Item>
               </div>
             </Form.Item>

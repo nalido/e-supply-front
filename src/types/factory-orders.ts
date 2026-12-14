@@ -33,6 +33,7 @@ export type FactoryOrderItem = {
   orderDate?: string;
   quantityLabel: string;
   quantityValue: string;
+  unit?: string;
   orderedQuantity?: number;
   cuttingCompletedQuantity?: number;
   sewingCompletedQuantity?: number;
@@ -82,6 +83,7 @@ export type FactoryOrderTableRow = {
   styleCode: string;
   styleName: string;
   orderQuantity: number;
+  unit?: string;
   materialStatus: string;
   productionStage: string;
   productionPercent: number;

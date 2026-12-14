@@ -207,6 +207,7 @@ export type CuttingReportSizeDetail = {
 };
 
 export type CuttingReportRecord = {
+  unit?: string;
   id: string;
   date: string;
   orderCode: string;

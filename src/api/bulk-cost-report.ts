@@ -26,6 +26,7 @@ const adaptOrderItem = (item: BackendOrderItem): BulkCostOrderItem => ({
   orderStatus: item.orderStatus ?? '--',
   customerId: item.customerId ?? '--',
   customerName: item.customerName ?? '--',
+  unit: item.unit,
   calculatedQty: item.calculatedQty ?? 0,
   receivedQty: item.receivedQty ?? 0,
   unitPrice: item.unitPrice ?? 0,

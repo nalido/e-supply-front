@@ -8,6 +8,7 @@ export type SelectOption = {
   label: string;
   value: number;
   image?: string;
+  unit?: string;
   colors?: string[];
   sizes?: string[];
   colorImages?: Record<string, string | undefined>;
@@ -34,6 +35,7 @@ export type OrderActionSnapshot = {
   expectedDelivery?: string;
   materialStatus?: string;
   orderQuantity?: number;
+  unit?: string;
   productionStage?: string;
   deletable?: boolean;
   deleteBlockedReason?: string;

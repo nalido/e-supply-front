@@ -166,7 +166,7 @@ const MaterialIssueModal = ({ open, materials, materialType, onClose, onIssued }
         .map((record) => ({
           value: record.bedId!,
           bedNumber: record.bedNumber,
-          label: `${record.bedNumber} · ${record.totalQty.toLocaleString('zh-CN')} 件`,
+          label: `${record.bedNumber} · ${record.totalQty.toLocaleString('zh-CN')}`,
         })));
     }).catch((error) => {
       if (bedRequestRef.current !== requestId) return;

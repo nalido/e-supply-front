@@ -21,6 +21,7 @@ export type FinishedGoodsOtherInboundRecord = {
   styleId: string;
   styleNo: string;
   styleName: string;
+  unit?: string;
   color: string;
   size: string;
   sku: string;
@@ -90,6 +91,7 @@ export type FinishedGoodsOtherInboundStyleOption = {
   id: string;
   styleNo: string;
   styleName: string;
+  unit?: string;
   imageUrl: string;
   colors: string[];
   sizes: string[];

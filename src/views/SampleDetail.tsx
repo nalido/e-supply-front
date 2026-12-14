@@ -785,7 +785,7 @@ const SampleDetail = () => {
                     <Col span={12}>
                       <Card variant="borderless" style={{ background: '#f5f9ff' }}>
                         <Statistic
-                          title="报价单件成本"
+                          title="报价单位成本"
                           value={detail.cost.totalQuotedPrice}
                           precision={2}
                           prefix="¥"

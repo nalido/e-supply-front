@@ -482,6 +482,7 @@ const FactoryOrders = () => {
       value: Number(item.id),
       label: `${item.styleNo} / ${item.styleName}`,
       image: item.image,
+      unit: item.defaultUnit,
       colors: item.colors ?? [],
       sizes: item.sizes ?? [],
       colorImages: {},
@@ -696,7 +697,7 @@ const FactoryOrders = () => {
       [
         '下单数量',
         typeof printPreviewRecord.orderQuantity === 'number'
-          ? `${printPreviewRecord.orderQuantity.toLocaleString()} 件`
+          ? `${printPreviewRecord.orderQuantity.toLocaleString()} ${printPreviewRecord.unit ?? '件'}`
           : '-',
       ],
       ['预计交货', printPreviewRecord.expectedDelivery ?? '-'],
@@ -851,6 +852,7 @@ const FactoryOrders = () => {
           value: styleId,
           label: current?.label ?? `${styleDetail.styleNo} / ${styleDetail.styleName}`,
           image: current?.image ?? styleDetail.coverImageUrl,
+          unit: styleDetail.defaultUnit,
           colors: styleDetail.colors ?? colors,
           sizes: styleDetail.sizes ?? sizes,
           colorImages: styleDetail.colorImages ?? {},
@@ -1478,6 +1480,7 @@ const FactoryOrders = () => {
             value: styleId,
             label: current?.label ?? `${detail.styleNo} / ${detail.styleName}`,
             image: current?.image ?? detail.coverImageUrl,
+            unit: detail.defaultUnit,
             colors: detailColors,
             sizes: detailSizes,
             colorImages: detail.colorImages ?? {},
@@ -1837,7 +1840,7 @@ const FactoryOrders = () => {
         title: '确认删除该条裁剪数据？',
         content: (
           <Space direction="vertical" size={4}>
-            <span>{`床次 ${record.bedNumber ?? '-'}，${completedAtLabel} 录入，共 ${record.totalQty} 件`}</span>
+            <span>{`床次 ${record.bedNumber ?? '-'}，${completedAtLabel} 录入，共 ${record.totalQty} ${progressActionModal.order?.unit ?? '件'}`}</span>
             {isCuttingBed && <span>将回退裁剪数量，并退回该床自动出库的用料。手工领料记录会保留。</span>}
           </Space>
         ),
@@ -2254,7 +2257,7 @@ const FactoryOrders = () => {
       dataIndex: 'orderQuantity',
       width: 95,
       align: 'right',
-      render: (value: number) => `${value.toLocaleString()} 件`,
+      render: (value: number, record) => `${value.toLocaleString()} ${record.unit ?? '件'}`,
     },
     {
       title: '物料状态',
@@ -2295,6 +2298,7 @@ const FactoryOrders = () => {
               expectedDelivery: record.expectedDelivery,
               materialStatus: record.materialStatus,
               orderQuantity: record.orderQuantity,
+              unit: record.unit,
               productionStage: record.productionStage,
             })}
           >
@@ -2311,6 +2315,7 @@ const FactoryOrders = () => {
               expectedDelivery: record.expectedDelivery,
               materialStatus: record.materialStatus,
               orderQuantity: record.orderQuantity,
+              unit: record.unit,
               productionStage: record.productionStage,
             })}
           >
@@ -2327,6 +2332,7 @@ const FactoryOrders = () => {
               expectedDelivery: record.expectedDelivery,
               materialStatus: record.materialStatus,
               orderQuantity: record.orderQuantity,
+              unit: record.unit,
               productionStage: record.productionStage,
             })}
           >
@@ -2343,6 +2349,7 @@ const FactoryOrders = () => {
               expectedDelivery: record.expectedDelivery,
               materialStatus: record.materialStatus,
               orderQuantity: record.orderQuantity,
+              unit: record.unit,
               productionStage: record.productionStage,
             })}
           >
@@ -2360,6 +2367,7 @@ const FactoryOrders = () => {
               expectedDelivery: record.expectedDelivery,
               materialStatus: record.materialStatus,
               orderQuantity: record.orderQuantity,
+              unit: record.unit,
               productionStage: record.productionStage,
             })}
           >
@@ -2378,6 +2386,7 @@ const FactoryOrders = () => {
               expectedDelivery: record.expectedDelivery,
               materialStatus: record.materialStatus,
               orderQuantity: record.orderQuantity,
+              unit: record.unit,
               productionStage: record.productionStage,
               deletable: record.deletable,
               deleteBlockedReason: record.deleteBlockedReason,
@@ -2935,6 +2944,7 @@ const FactoryOrders = () => {
       <AllocationCreateModal
         open={allocationCreateModalOpen}
         isCuttingProgressStage={isCuttingProgressStage}
+        unit={progressActionModal.order?.unit}
         submitting={allocationCreateSubmitting}
         form={allocationCreateForm}
         factoryOptions={factoryOptions}

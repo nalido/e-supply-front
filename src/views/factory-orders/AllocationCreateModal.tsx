@@ -9,6 +9,7 @@ const { Text } = Typography;
 type Props = {
   open: boolean;
   isCuttingProgressStage: boolean;
+  unit?: string;
   submitting: boolean;
   form: FormInstance;
   factoryOptions: SelectOption[];
@@ -34,6 +35,7 @@ type Props = {
 export default function AllocationCreateModal({
   open,
   isCuttingProgressStage,
+  unit,
   submitting,
   form,
   factoryOptions,
@@ -104,7 +106,7 @@ export default function AllocationCreateModal({
             </Button>
           </div>
         ) : null}
-        <Form.Item label="工价（元/件）" name="unitPrice" rules={[{ required: true, message: '请输入工价' }]}>
+        <Form.Item label={unit ? `工价（元/${unit}）` : '工价'} name="unitPrice" rules={[{ required: true, message: '请输入工价' }]}>
           <InputNumber min={0} precision={2} style={{ width: '100%' }} placeholder="请输入工价" />
         </Form.Item>
         <div className="factory-allocation-toolbar">

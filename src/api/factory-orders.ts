@@ -333,6 +333,7 @@ type BackendFactoryOrderCard = CompletionFlag & {
   orderDate?: string;
   quantityLabel: string;
   quantityValue: string;
+  unit?: string;
   orderedQuantity?: number;
   cuttingCompletedQuantity?: number;
   sewingCompletedQuantity?: number;
@@ -352,6 +353,7 @@ type BackendFactoryOrderTableRow = CompletionFlag & {
   styleCode: string;
   styleName: string;
   orderQuantity: number;
+  unit?: string;
   materialStatus: string;
   productionStage: string;
   productionPercent: number;
@@ -466,6 +468,7 @@ const adaptCard = (card: BackendFactoryOrderCard): FactoryOrderItem => ({
   orderDate: card.orderDate,
   quantityLabel: card.quantityLabel,
   quantityValue: card.quantityValue,
+  unit: card.unit,
   orderedQuantity: card.orderedQuantity,
   cuttingCompletedQuantity: card.cuttingCompletedQuantity,
   sewingCompletedQuantity: card.sewingCompletedQuantity,
@@ -486,6 +489,7 @@ const adaptTableRow = (row: BackendFactoryOrderTableRow): FactoryOrderTableRow =
   styleCode: row.styleCode,
   styleName: row.styleName,
   orderQuantity: row.orderQuantity,
+  unit: row.unit,
   materialStatus: row.materialStatus,
   productionStage: row.productionStage,
   productionPercent: row.productionPercent,

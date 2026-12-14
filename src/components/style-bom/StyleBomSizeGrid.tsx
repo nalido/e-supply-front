@@ -31,7 +31,7 @@ export default function StyleBomSizeGrid({ values, unit, onChange }: Props) {
       render: (size) => <ExcelReadonlyCell><Text strong>{size}</Text></ExcelReadonlyCell>,
     },
     {
-      title: '单件用量', dataIndex: 'consumption',
+      title: '单位用量', dataIndex: 'consumption',
       render: (consumption, row) => (
         <ExcelNumberInput
           className="style-bom-size-input"

@@ -40,7 +40,7 @@ const STATUS_COLOR_MAP: Record<string, string> = {
 
 const COST_LABELS: Record<string, string> = {
   total: '总成本',
-  unit: '单件成本',
+  unit: '单位成本',
   fabric: '面料',
   accessories: '辅料/包材',
   sewing: '车缝',
@@ -123,7 +123,7 @@ const toRangeStrings = (range: RangeValue<Dayjs>) => {
 
 const getStatusColor = (status: string): string => STATUS_COLOR_MAP[status] ?? 'default';
 
-const renderUnitValue = (value: number): string => `${value.toFixed(2)} 元/件`;
+const renderUnitValue = (value: number, unit = '件'): string => `${value.toFixed(2)} 元/${unit}`;
 
 const buildCostKeys = (order: BulkCostOrderItem): string[] => {
   const costKeys = Object.keys(order.costs ?? {});
@@ -474,11 +474,11 @@ const BulkCostReport = () => {
                       <div className="bulk-cost-card-metrics">
                         <div>
                           <span className="bulk-cost-metric-label">核算数</span>
-                          <span className="bulk-cost-metric-value">{formatQuantity(order.calculatedQty)} 件</span>
+                          <span className="bulk-cost-metric-value">{formatQuantity(order.calculatedQty)} {order.unit || '件'}</span>
                         </div>
                         <div>
                           <span className="bulk-cost-metric-label">收货数</span>
-                          <span className="bulk-cost-metric-value">{formatQuantity(order.receivedQty)} 件</span>
+                          <span className="bulk-cost-metric-value">{formatQuantity(order.receivedQty)} {order.unit || '件'}</span>
                         </div>
                         <div>
                           <span className="bulk-cost-metric-label">单价</span>
@@ -512,8 +512,8 @@ const BulkCostReport = () => {
                               className={`${isTotal ? 'bulk-cost-row-total' : ''}${isUnit ? ' bulk-cost-row-unit' : ''}`.trim()}
                             >
                               <td style={{ textAlign: 'left' }}>{label}</td>
-                              <td>{isUnit ? renderUnitValue(cost.procurement) : formatCurrency(cost.procurement)}</td>
-                              <td>{isUnit ? renderUnitValue(cost.production) : formatCurrency(cost.production)}</td>
+                              <td>{isUnit ? renderUnitValue(cost.procurement, order.unit) : formatCurrency(cost.procurement)}</td>
+                              <td>{isUnit ? renderUnitValue(cost.production, order.unit) : formatCurrency(cost.production)}</td>
                             </tr>
                           );
                         })}

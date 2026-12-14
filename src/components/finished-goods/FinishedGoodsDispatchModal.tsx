@@ -147,7 +147,7 @@ const FinishedGoodsDispatchModal = ({ open, records, meta, onClose, onDispatched
         dataIndex: 'availableQuantity',
         key: 'availableQuantity',
         width: 140,
-        render: (_value, record) => `${record.availableQuantity.toLocaleString('zh-CN')} 件`,
+        render: (_value, record) => `${record.availableQuantity.toLocaleString('zh-CN')} ${record.unit ?? '件'}`,
       },
       {
         title: '出库数量',
@@ -161,7 +161,7 @@ const FinishedGoodsDispatchModal = ({ open, records, meta, onClose, onDispatched
             precision={0}
             value={quantities[record.id] ?? 0}
             onChange={(value) => setQuantities((prev) => ({ ...prev, [record.id]: value ?? 0 }))}
-            addonAfter="件"
+            suffix={record.unit ?? '件'}
             style={{ width: '100%' }}
           />
         ),

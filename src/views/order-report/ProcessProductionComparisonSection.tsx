@@ -56,6 +56,7 @@ const ProcessProductionComparisonSection = () => {
   const [records, setRecords] = useState<ProcessProductionRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [inventoryQuantity, setInventoryQuantity] = useState(0);
+
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [keyword, setKeyword] = useState('');
@@ -134,10 +135,10 @@ const ProcessProductionComparisonSection = () => {
         dataIndex: 'orderQuantity',
         width: 120,
         align: 'right',
-        render: (value: number) => (
+        render: (value: number, record) => (
           <Space size={4}>
             <Text>{formatQuantity(value)}</Text>
-            <Tag color="blue">件</Tag>
+            <Tag color="blue">{record.unit || '件'}</Tag>
           </Space>
         ),
       },
@@ -156,7 +157,7 @@ const ProcessProductionComparisonSection = () => {
           : 0;
         return (
           <Space direction="vertical" size={0}>
-            <Text strong>{formatQuantity(stage.completed)} 件</Text>
+            <Text strong>{`${formatQuantity(stage.completed)} ${record.unit || '件'}`}</Text>
             <Progress percent={percent} size="small" showInfo={false} />
           </Space>
         );
@@ -172,7 +173,7 @@ const ProcessProductionComparisonSection = () => {
           <Space size={24} wrap>
             <Space direction="vertical" size={0}>
               <Text type="secondary">在制品库存</Text>
-              <Text strong style={{ fontSize: 20 }}>{formatQuantity(inventoryQuantity)} 件</Text>
+              <Text strong style={{ fontSize: 20 }}>{formatQuantity(inventoryQuantity)}</Text>
             </Space>
             <Space direction="vertical" size={0}>
               <Text type="secondary">记录数</Text>

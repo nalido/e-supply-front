@@ -181,14 +181,14 @@ const CuttingReportPage = () => {
       dataIndex: 'orderQuantity',
       width: 120,
       align: 'right',
-      render: (value: number) => `${toNumber(value)} 件`,
+      render: (value: number, record) => `${toNumber(value)} ${record.unit || '件'}`,
     },
     {
       title: '裁床计划',
       dataIndex: 'plannedQuantity',
       width: 120,
       align: 'right',
-      render: (value: number) => `${toNumber(value)} 件`,
+      render: (value: number, record) => `${toNumber(value)} ${record.unit || '件'}`,
     },
     { title: '床次', dataIndex: 'bedNumber', width: 100 },
     {
@@ -196,14 +196,14 @@ const CuttingReportPage = () => {
       dataIndex: 'cuttingQuantity',
       width: 120,
       align: 'right',
-      render: (value: number) => `${toNumber(value)} 件`,
+      render: (value: number, record) => `${toNumber(value)} ${record.unit || '件'}`,
     },
     {
       title: '超裁',
       dataIndex: 'overCutQuantity',
       width: 120,
       align: 'right',
-      render: (value: number) => (value > 0 ? <Tag color="error">+{toNumber(value)} 件</Tag> : '-'),
+      render: (value: number, record) => (value > 0 ? <Tag color="error">+{toNumber(value)} {record.unit || '件'}</Tag> : '-'),
     },
     {
       title: '菲票数量',
@@ -221,7 +221,7 @@ const CuttingReportPage = () => {
         <Space size={8} wrap>
           {record.colorDetails.map((detail) => (
             <Tag key={`${record.id}-color-${detail.name}`} color="geekblue">
-              {detail.name} {toNumber(detail.quantity)} 件
+              {detail.name} {toNumber(detail.quantity)} {record.unit || '件'}
             </Tag>
           ))}
         </Space>
@@ -382,12 +382,12 @@ const CuttingReportPage = () => {
                   <Text strong>合计</Text>
                 </Table.Summary.Cell>
                 <Table.Summary.Cell index={13} align="right">
-                  <Text>{`${toNumber(dataset.summary.cuttingQuantity)} 件`}</Text>
+                  <Text>{toNumber(dataset.summary.cuttingQuantity)}</Text>
                 </Table.Summary.Cell>
                 <Table.Summary.Cell index={14} align="right">
                   <Text type={dataset.summary.overCutQuantity > 0 ? 'danger' : undefined}>
                     {dataset.summary.overCutQuantity > 0
-                      ? `+${toNumber(dataset.summary.overCutQuantity)} 件 / ${toNumber(dataset.summary.overCutSheets)} 单`
+                      ? `+${toNumber(dataset.summary.overCutQuantity)} / ${toNumber(dataset.summary.overCutSheets)} 单`
                       : '-'}
                   </Text>
                 </Table.Summary.Cell>
@@ -416,13 +416,13 @@ const CuttingReportPage = () => {
               <Descriptions.Item label="订单号"><Button type="link" style={{ padding: 0, height: 'auto' }} onClick={() => navigate(`/orders/factory?keyword=${encodeURIComponent(detailRecord.orderCode)}&status=all`)}>{detailRecord.orderCode}</Button></Descriptions.Item>
               <Descriptions.Item label="款号"><Button type="link" style={{ padding: 0, height: 'auto' }} onClick={() => navigate(`/basic/styles?keyword=${encodeURIComponent(detailRecord.styleCode)}`)}>{detailRecord.styleCode}</Button></Descriptions.Item>
               <Descriptions.Item label="款名">{detailRecord.styleName}</Descriptions.Item>
-              <Descriptions.Item label="裁床计划">{toNumber(detailRecord.plannedQuantity)} 件</Descriptions.Item>
+              <Descriptions.Item label="裁床计划">{toNumber(detailRecord.plannedQuantity)} {detailRecord.unit || '件'}</Descriptions.Item>
               <Descriptions.Item label="床次">{detailRecord.bedNumber}</Descriptions.Item>
               <Descriptions.Item label="裁剪人">{detailRecord.cutter}</Descriptions.Item>
-              <Descriptions.Item label="订单数量">{toNumber(detailRecord.orderQuantity)} 件</Descriptions.Item>
-              <Descriptions.Item label="裁床数量">{toNumber(detailRecord.cuttingQuantity)} 件</Descriptions.Item>
+              <Descriptions.Item label="订单数量">{toNumber(detailRecord.orderQuantity)} {detailRecord.unit || '件'}</Descriptions.Item>
+              <Descriptions.Item label="裁床数量">{toNumber(detailRecord.cuttingQuantity)} {detailRecord.unit || '件'}</Descriptions.Item>
               <Descriptions.Item label="超裁数量">
-                {detailRecord.overCutQuantity > 0 ? `+${toNumber(detailRecord.overCutQuantity)} 件` : '-'}
+                {detailRecord.overCutQuantity > 0 ? `+${toNumber(detailRecord.overCutQuantity)} ${detailRecord.unit || '件'}` : '-'}
               </Descriptions.Item>
               <Descriptions.Item label="菲票数量">{toNumber(detailRecord.ticketQuantity)} 张</Descriptions.Item>
               <Descriptions.Item label="订单备注">{detailRecord.orderRemark ?? '-'}</Descriptions.Item>
@@ -434,7 +434,7 @@ const CuttingReportPage = () => {
                 <Space size={[8, 8]} wrap>
                   {detailRecord.colorDetails.map((detail) => (
                     <Tag key={`${detailRecord.id}-detail-color-${detail.name}`} color="geekblue">
-                      {detail.name} {toNumber(detail.quantity)} 件
+                      {detail.name} {toNumber(detail.quantity)} {detailRecord.unit || '件'}
                     </Tag>
                   ))}
                 </Space>

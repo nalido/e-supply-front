@@ -874,8 +874,8 @@ const OutsourcingManagement = () => {
       { key: 'total', label: '外发订单', value: summary.totalOrders, suffix: ' 单' },
       { key: 'inProgress', label: '进行中', value: summary.inProgressOrders, suffix: ' 单' },
       { key: 'completed', label: '已完成', value: summary.completedOrders, suffix: ' 单' },
-      { key: 'dispatched', label: '累计发出', value: summary.dispatchedQty, suffix: ' 件' },
-      { key: 'received', label: '良品回收', value: summary.goodReceivedQty, suffix: ' 件' },
+      { key: 'dispatched', label: '累计发出', value: summary.dispatchedQty, suffix: '' },
+      { key: 'received', label: '良品回收', value: summary.goodReceivedQty, suffix: '' },
     ],
     [summary],
   );
@@ -1057,8 +1057,8 @@ const OutsourcingManagement = () => {
                     </Button>
                   </Descriptions.Item>
                   <Descriptions.Item label="工单状态">{orderDetail.workOrder.status ?? '-'}</Descriptions.Item>
-                  <Descriptions.Item label="计划数量">{formatQuantity(orderDetail.workOrder.plannedQty)} 件</Descriptions.Item>
-                  <Descriptions.Item label="完工数量">{formatQuantity(orderDetail.workOrder.completedQty)} 件</Descriptions.Item>
+                  <Descriptions.Item label="计划数量">{formatQuantity(orderDetail.workOrder.plannedQty)} {orderDetail.unit || '件'}</Descriptions.Item>
+                  <Descriptions.Item label="完工数量">{formatQuantity(orderDetail.workOrder.completedQty)} {orderDetail.unit || '件'}</Descriptions.Item>
                   <Descriptions.Item label="备注" span={2}>
                     {orderDetail.workOrder.remark || '-'}
                   </Descriptions.Item>
@@ -1075,8 +1075,8 @@ const OutsourcingManagement = () => {
                   <Descriptions.Item label="预计交期">
                     {orderDetail.productionOrder.expectedDelivery || '-'}
                   </Descriptions.Item>
-                  <Descriptions.Item label="总数量">{formatQuantity(orderDetail.productionOrder.totalQuantity)} 件</Descriptions.Item>
-                  <Descriptions.Item label="完成数量">{formatQuantity(orderDetail.productionOrder.completedQuantity)} 件</Descriptions.Item>
+                  <Descriptions.Item label="总数量">{formatQuantity(orderDetail.productionOrder.totalQuantity)} {orderDetail.unit || '件'}</Descriptions.Item>
+                  <Descriptions.Item label="完成数量">{formatQuantity(orderDetail.productionOrder.completedQuantity)} {orderDetail.unit || '件'}</Descriptions.Item>
                 </Descriptions>
               ) : null}
 
@@ -1206,7 +1206,7 @@ const OutsourcingManagement = () => {
               emptyDescription="暂无可接收的颜色尺码"
               onChange={(itemId, metric, value) => setReceiveMatrixItems((current) => current.map((item) => item.id === itemId ? { ...item, [`${metric}Qty`]: value } : item))}
             />
-            <Text type="secondary">派工 {formatQuantity(receivePlan.dispatchQty)} 件，已完成良品 {formatQuantity(receivePlan.receivedQty)} 件，待完成 {formatQuantity(receivePlan.pendingQty)} 件</Text>
+            <Text type="secondary">派工 {formatQuantity(receivePlan.dispatchQty)} {receiveModalState.record?.unit || '件'}，已完成良品 {formatQuantity(receivePlan.receivedQty)} {receiveModalState.record?.unit || '件'}，待完成 {formatQuantity(receivePlan.pendingQty)} {receiveModalState.record?.unit || '件'}</Text>
           </Space> : <Empty description="正在加载接收明细" />}
         </Form>
       </Modal>

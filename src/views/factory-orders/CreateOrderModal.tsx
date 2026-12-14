@@ -106,7 +106,7 @@ export default function CreateOrderModal({
             </Form.Item>
           </Col>
           <Col span={6}>
-            <Form.Item label="单价（元/件）" name="unitPrice" rules={[{ required: true, message: '请输入单价' }]}>
+            <Form.Item label={selectedStyleOption?.unit ? `单价（元/${selectedStyleOption.unit}）` : '单价'} name="unitPrice" rules={[{ required: true, message: '请输入单价' }]}>
               <InputNumber min={0} precision={2} style={{ width: '100%' }} placeholder="请输入单价" />
             </Form.Item>
           </Col>

@@ -241,13 +241,13 @@ const PieceworkDashboard = () => {
       title: '下单数',
       dataIndex: 'orderQuantity',
       key: 'orderQuantity',
-      render: (value: number) => `${value.toLocaleString()} 件`,
+      render: (value: number) => value.toLocaleString(),
     },
     {
       title: '实裁数',
       dataIndex: 'cuttingQuantity',
       key: 'cuttingQuantity',
-      render: (value: number) => `${value.toLocaleString()} 件`,
+      render: (value: number) => value.toLocaleString(),
     },
     {
       title: '完成比例',

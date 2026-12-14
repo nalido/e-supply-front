@@ -325,11 +325,11 @@ const WorkshopProgress = () => {
                 <div className="workshop-order-quantity">
                   <div>
                     <div className="quantity-label">订单数</div>
-                    <div className="quantity-value">{order.orderQuantity.toLocaleString()} 件</div>
+                    <div className="quantity-value">{order.orderQuantity.toLocaleString()} {order.unit || '件'}</div>
                   </div>
                   <div>
                     <div className="quantity-label">裁床总数</div>
-                    <div className="quantity-value">{order.cuttingQuantity.toLocaleString()} 件</div>
+                    <div className="quantity-value">{order.cuttingQuantity.toLocaleString()} {order.unit || '件'}</div>
                   </div>
                 </div>
 
@@ -393,8 +393,8 @@ const WorkshopProgress = () => {
               <Descriptions.Item label="客户">{detailOrder.customer}</Descriptions.Item>
               <Descriptions.Item label="床次">{detailOrder.bedNo ?? '—'}</Descriptions.Item>
               <Descriptions.Item label="交货日期">{detailOrder.deliveryDate}</Descriptions.Item>
-              <Descriptions.Item label="订单数">{detailOrder.orderQuantity.toLocaleString()} 件</Descriptions.Item>
-              <Descriptions.Item label="裁床总数">{detailOrder.cuttingQuantity.toLocaleString()} 件</Descriptions.Item>
+              <Descriptions.Item label="订单数">{detailOrder.orderQuantity.toLocaleString()} {detailOrder.unit || '件'}</Descriptions.Item>
+              <Descriptions.Item label="裁床总数">{detailOrder.cuttingQuantity.toLocaleString()} {detailOrder.unit || '件'}</Descriptions.Item>
               <Descriptions.Item label="备注" span={2}>{detailOrder.remark ?? '—'}</Descriptions.Item>
             </Descriptions>
             <Steps

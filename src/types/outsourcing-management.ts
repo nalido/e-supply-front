@@ -7,6 +7,7 @@ export interface OutsourcingManagementListItem {
   orderNo: string;
   styleNo: string;
   styleName: string;
+  unit?: string;
   styleImage?: string;
   processorId: string;
   processorName: string;
@@ -99,6 +100,7 @@ export interface OutsourcingOrderDetail {
   orderNo: string;
   styleNo: string;
   styleName: string;
+  unit?: string;
   processorName: string;
   processStep: string;
   dispatchQty: number;

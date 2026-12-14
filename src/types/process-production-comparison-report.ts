@@ -8,6 +8,7 @@ export type ProcessProductionRecord = {
   styleNumber: string;
   styleName: string;
   orderQuantity: number;
+  unit?: string;
   stages: ProcessProductionStage[];
 };
 

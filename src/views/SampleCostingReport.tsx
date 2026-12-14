@@ -299,7 +299,7 @@ const SampleCostingReport = () => {
                   </Space>
                   <Space size={24} wrap>
                     <Text type="secondary">
-                      单件成本：<Text strong>{formatCurrency(item.unitCost)}</Text>
+                      单位成本：<Text strong>{formatCurrency(item.unitCost)}</Text>
                     </Text>
                     <Text type="secondary">
                       开发费用：<Text strong>{formatCurrency(item.developmentCost)}</Text>

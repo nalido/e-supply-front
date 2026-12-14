@@ -24,7 +24,7 @@ export default function PrintPreviewModal({ record, onCancel, onPrint }: Props) 
           <Descriptions.Item label="款号">{record.styleCode ?? '-'}</Descriptions.Item>
           <Descriptions.Item label="款名">{record.styleName ?? '-'}</Descriptions.Item>
           <Descriptions.Item label="下单数量">
-            {typeof record.orderQuantity === 'number' ? `${record.orderQuantity.toLocaleString()} 件` : '-'}
+            {typeof record.orderQuantity === 'number' ? `${record.orderQuantity.toLocaleString()} ${record.unit ?? '件'}` : '-'}
           </Descriptions.Item>
           <Descriptions.Item label="预计交货">{record.expectedDelivery ?? '-'}</Descriptions.Item>
         </Descriptions>

@@ -320,12 +320,12 @@ export default function StyleBomSection({
       ),
     },
     {
-      title: '平均单件用量',
+      title: '平均单位用量',
       key: 'averageConsumption',
       width: 160,
       render: (_, line) => (
         <ExcelNumberInput
-          aria-label={`${line.materialName || '物料'} 平均单件用量`}
+          aria-label={`${line.materialName || '物料'} 平均单位用量`}
           className="style-bom-average-input"
           min={0}
           precision={4}
@@ -427,7 +427,7 @@ export default function StyleBomSection({
             <QuestionCircleOutlined className="style-bom-help-icon" aria-label="款式用料说明" />
           </Tooltip>
         </div>
-        <Text type="secondary">按物料维护平均单件用量，共 {lines.length} 项</Text>
+        <Text type="secondary">按物料维护平均单位用量，共 {lines.length} 项</Text>
       </div>
 
       {validationIssues.length ? (

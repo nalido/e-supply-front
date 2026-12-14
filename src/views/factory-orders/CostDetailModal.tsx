@@ -57,7 +57,7 @@ export default function CostDetailModal({ record, data, loading, onCancel, onCre
             </Descriptions.Item>
             <Descriptions.Item label="款名">{record.styleName ?? '-'}</Descriptions.Item>
             <Descriptions.Item label="下单数量">
-              {typeof record.orderQuantity === 'number' ? `${record.orderQuantity.toLocaleString()} 件` : '-'}
+              {typeof record.orderQuantity === 'number' ? `${record.orderQuantity.toLocaleString()} ${record.unit ?? '件'}` : '-'}
             </Descriptions.Item>
             <Descriptions.Item label="预计交货">{record.expectedDelivery ?? '-'}</Descriptions.Item>
             <Descriptions.Item label="物料状态">{getMaterialStatusLabel(record.materialStatus)}</Descriptions.Item>
@@ -92,7 +92,7 @@ export default function CostDetailModal({ record, data, loading, onCancel, onCre
                     },
                     {
                       key: 'estimated-unit',
-                      label: '预计单件成本',
+                      label: '预计单位成本',
                       material: data.estimatedUnitCost.material,
                       processing: data.estimatedUnitCost.processing,
                       outsourcing: data.estimatedUnitCost.outsourcing,
@@ -101,7 +101,7 @@ export default function CostDetailModal({ record, data, loading, onCancel, onCre
                     },
                     {
                       key: 'actual-unit',
-                      label: '实际单件成本',
+                      label: '实际单位成本',
                       material: data.actualUnitCost.material,
                       processing: data.actualUnitCost.processing,
                       outsourcing: data.actualUnitCost.outsourcing,

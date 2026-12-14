@@ -239,8 +239,8 @@ const SampleOrderComparisonReport = () => {
               data={trendDataset}
               getColor={(type) => lineColorMap[type] ?? '#22d3ee'}
               getGradient={(type) => lineGradientMap[type] ?? 'l(90) 0:#bae6fd 1:#ffffff'}
-              valueFormatter={(value) => `${Math.round(value)} 件`}
-              tooltipValueFormatter={(value) => `${Math.round(value)} 件`}
+              valueFormatter={(value) => String(Math.round(value))}
+              tooltipValueFormatter={(value) => String(Math.round(value))}
               seriesLabelFormatter={(type) => type}
               xLabelFormatter={(label) => {
                 if (!label.includes('-')) return label;
