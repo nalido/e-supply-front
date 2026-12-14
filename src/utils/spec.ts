@@ -5,6 +5,14 @@ const specValueCollator = new Intl.Collator('zh-CN', {
 
 const normalizeSpecValue = (value: string) => value.trim();
 
+export const getOwnSpecValue = <T>(values: Record<string, T> | undefined, name: string): T | undefined =>
+  values && Object.hasOwn(values, name) ? values[name] : undefined;
+
+export const getColorImageUrl = (images: Record<string, string | undefined>, color: string): string | undefined => {
+  const url = getOwnSpecValue(images, color);
+  return typeof url === 'string' && url.trim() ? url : undefined;
+};
+
 const SIZE_ORDER = new Map<string, number>([
   ['XS', 1],
   ['S', 2],

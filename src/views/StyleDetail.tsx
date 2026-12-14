@@ -27,6 +27,7 @@ import StyleBomSection from '../components/style-bom/StyleBomSection';
 import StyleBomSaveImpactModal, { type StyleBomImpactDecision } from '../components/style-bom/StyleBomSaveImpactModal';
 import { PageHeader, PageSection } from '../components/page';
 import useStyleBomDraft from '../hooks/useStyleBomDraft';
+import { getColorImageUrl } from '../utils/spec';
 import type {
   StyleColorImageMap,
   StyleCodeVariantDraft,
@@ -221,13 +222,9 @@ const StyleDetail = () => {
   }, [form, load]);
 
   useEffect(() => {
-    setColorImages((prev) => {
-      const next: StyleColorImageMap = {};
-      normalizedColors.forEach((color) => {
-        next[color] = prev[color];
-      });
-      return next;
-    });
+    setColorImages((prev) => Object.fromEntries(
+      normalizedColors.map((color) => [color, getColorImageUrl(prev, color)]),
+    ));
   }, [normalizedColors]);
 
   useEffect(() => {
@@ -792,7 +789,7 @@ const StyleDetail = () => {
                         <Text className="style-detail-color-label">{color}</Text>
                         <ImageUploader
                           module="styles"
-                          value={colorImages[color]}
+                          value={getColorImageUrl(colorImages, color)}
                           onChange={(value) => handleColorImageChange(color, value)}
                           tips="为该颜色上传一张展示图"
                         />

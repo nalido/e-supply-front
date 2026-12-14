@@ -31,7 +31,6 @@ import {
   Upload,
   message,
 } from 'antd';
-import type { UploadProps } from 'antd/es/upload/interface';
 import type { MessageInstance } from 'antd/es/message/interface';
 import {
   DeleteOutlined,
@@ -56,13 +55,14 @@ import styleDetailApi from '../../api/style-detail';
 import styleBomApi from '../../api/style-bom';
 import storageApi from '../../api/storage';
 import ImageUploader from '../upload/ImageUploader';
+import ImagePasteTarget from '../upload/ImagePasteTarget';
 import '../../styles/sample-order-form.css';
 import ListImage from '../common/ListImage';
 import type { MaterialItem, MaterialBasicType } from '../../types/material';
 import { SelectSetupHint } from '../common/SelectSetupHint';
 import SearchField from '../page/SearchField';
 import { renderSelectDropdownWithSetup, type SelectSetupConfig } from '../../utils/select-setup-hint';
-import { sortColorValues, sortSizeValues } from '../../utils/spec';
+import { getColorImageUrl, getOwnSpecValue, sortColorValues, sortSizeValues } from '../../utils/spec';
 
 const { Text } = Typography;
 const { TextArea } = Input;
@@ -146,14 +146,14 @@ const buildQuantityMatrix = (
   sizes: string[],
   prev?: SampleQuantityMatrix,
 ): SampleQuantityMatrix => {
-  return colors.reduce<SampleQuantityMatrix>((matrix, color) => {
-    matrix[color] = sizes.reduce<Record<string, number>>((row, size) => {
-      row[size] = prev?.[color]?.[size] ?? 0;
-      return row;
-    }, {});
-    return matrix;
-  }, {});
+  return Object.fromEntries(colors.map((color) => {
+    const previousRow = getOwnSpecValue(prev, color);
+    return [color, Object.fromEntries(sizes.map((size) => [size, getOwnSpecValue(previousRow, size) ?? 0]))];
+  }));
 };
+
+const getQuantity = (matrix: SampleQuantityMatrix, color: string, size: string) =>
+  getOwnSpecValue(getOwnSpecValue(matrix, color), size) ?? 0;
 
 const sumMatrix = (matrix: SampleQuantityMatrix): number => {
   return Object.values(matrix).reduce((grandTotal, row) => {
@@ -170,14 +170,14 @@ const deriveSkuStateFromDetail = (
 ): { colors: string[]; sizes: string[]; matrix: SampleQuantityMatrix } => {
   const colorSet = new Set<string>();
   const sizeSet = new Set<string>();
-  const seed: SampleQuantityMatrix = {};
+  const seed: SampleQuantityMatrix = Object.create(null);
   (skus ?? []).forEach((sku) => {
     const color = sku.color || FALLBACK_COLOR;
     const size = sku.size || FALLBACK_SIZE;
     colorSet.add(color);
     sizeSet.add(size);
     if (!seed[color]) {
-      seed[color] = {};
+      seed[color] = Object.create(null);
     }
     seed[color][size] = (seed[color][size] ?? 0) + Number(sku.quantity ?? 0);
   });
@@ -221,12 +221,8 @@ const mapAttachmentsFromDetail = (
 const mapColorImagesFromDetail = (
   colorImages?: SampleOrderDetailResponse['colorImages'],
 ): Record<string, string | undefined> => {
-  return (colorImages ?? []).reduce<Record<string, string | undefined>>((acc, asset) => {
-    if (asset.color) {
-      acc[asset.color] = asset.url;
-    }
-    return acc;
-  }, {});
+  return Object.fromEntries((colorImages ?? []).flatMap((asset) =>
+    asset.color ? [[asset.color, asset.url]] : []));
 };
 
 const toDayjsValue = (value?: string | null) => (value ? dayjs(value) : undefined);
@@ -254,16 +250,17 @@ const SkuMatrixTable: React.FC<{
 }> = ({ colors, sizes, matrix, onChange }) => {
   const handleChange = useCallback(
     (color: string, size: string, value: number | null) => {
-      const next: SampleQuantityMatrix = { ...matrix };
-      next[color] = { ...next[color], [size]: Number(value ?? 0) };
-      onChange(next);
+      onChange({
+        ...matrix,
+        [color]: { ...getOwnSpecValue(matrix, color), [size]: Number(value ?? 0) },
+      });
     },
     [matrix, onChange],
   );
 
   const columnTotals = useMemo(() => {
     return sizes.map((size) => {
-      return colors.reduce((total, color) => total + Number(matrix[color]?.[size] ?? 0), 0);
+      return colors.reduce((total, color) => total + getQuantity(matrix, color, size), 0);
     });
   }, [colors, sizes, matrix]);
 
@@ -283,7 +280,7 @@ const SkuMatrixTable: React.FC<{
         </thead>
         <tbody>
           {colors.map((color) => {
-            const rowTotal = sizes.reduce((total, size) => total + Number(matrix[color]?.[size] ?? 0), 0);
+            const rowTotal = sizes.reduce((total, size) => total + getQuantity(matrix, color, size), 0);
             return (
               <tr key={color}>
                 <td style={{ border: '1px solid #f0f0f0', padding: '8px', background: '#fafafa' }}>{color}</td>
@@ -293,7 +290,7 @@ const SkuMatrixTable: React.FC<{
                       min={0}
                       precision={0}
                       controls={false}
-                      value={matrix[color]?.[size] ?? 0}
+                      value={getQuantity(matrix, color, size)}
                       onChange={(value) => handleChange(color, size, value)}
                       style={{ width: '100%' }}
                     />
@@ -832,6 +829,7 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
     metaData: SampleCreationMeta,
     detail: SampleOrderDetailResponse,
     linkedStyleMaterials?: StyleMaterialData[],
+    linkedStyleDetail?: StyleDetailData,
   ) => {
     const skuState = deriveSkuStateFromDetail(detail.skus);
     const fallbackColors = skuState.colors.length > 0 ? skuState.colors : metaData.colorPresets.slice(0, 2);
@@ -846,9 +844,13 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
     const attachmentList = mapAttachmentsFromDetail(detail.attachments);
     setAttachments(attachmentList);
 
-    const nextColorImageMap = mapColorImagesFromDetail(detail.colorImages);
+    const sampleImages = mapColorImagesFromDetail(detail.colorImages);
+    const nextColorImageMap = Object.fromEntries(fallbackColors.map((color) => [
+      color,
+      getColorImageUrl(linkedStyleDetail?.colorImages ?? {}, color) ?? getColorImageUrl(sampleImages, color),
+    ]));
     setColorImageMap(nextColorImageMap);
-    setColorImagesEnabled(Object.keys(nextColorImageMap).length > 0);
+    setColorImagesEnabled(Object.values(nextColorImageMap).some(Boolean));
 
     const materialEntries: BomEntry[] = linkedStyleMaterials
       ? mapStyleMaterialsToBomEntries(linkedStyleMaterials)
@@ -873,7 +875,7 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
       amount: Number(cost.amount ?? 0),
     }));
     setOtherCosts(nextCosts);
-    setSizeChartImage(detail.sizeChartImageUrl ?? undefined);
+    setSizeChartImage(linkedStyleDetail?.sizeChartImageUrl ?? detail.sizeChartImageUrl ?? undefined);
 
     form.setFieldsValue({
       styleId: detail.styleId ? String(detail.styleId) : undefined,
@@ -895,9 +897,6 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
   }, [form]);
 
   const applyLinkedStyleVisuals = useCallback((styleDetail: StyleDetailData, fallbackStyleName?: string) => {
-    setColorImageMap(styleDetail.colorImages ?? {});
-    setColorImagesEnabled(Object.values(styleDetail.colorImages ?? {}).some((value) => Boolean(value)));
-    setSizeChartImage(styleDetail.sizeChartImageUrl ?? undefined);
     const coverImageUrl = styleDetail.coverImageUrl;
     if (!coverImageUrl) {
       return;
@@ -968,7 +967,7 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
             if (cancelled) {
               return;
             }
-            hydrateFormFromDetail(normalizedMeta, detailData, linkedStyleMaterials);
+            hydrateFormFromDetail(normalizedMeta, detailData, linkedStyleMaterials, linkedStyleDetail);
             if (linkedStyleDetail) {
               applyLinkedStyleVisuals(linkedStyleDetail, detailData.styleName ?? undefined);
             }
@@ -1086,13 +1085,9 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
     const normalized = sortColorValues(nextColors);
     setColors(normalized);
     setMatrix((prev) => buildQuantityMatrix(normalized, sizes, prev));
-    setColorImageMap((prev) => {
-      const next: Record<string, string | undefined> = {};
-      normalized.forEach((color) => {
-        next[color] = prev[color];
-      });
-      return next;
-    });
+    setColorImageMap((prev) => Object.fromEntries(
+      normalized.map((color) => [color, getColorImageUrl(prev, color)]),
+    ));
   }, [sizes]);
 
   const handleSizesUpdate = useCallback((nextSizes: string[]) => {
@@ -1187,44 +1182,15 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
     }
   }, [appendAttachment, messageApi]);
 
-  const handleImagePaste = useCallback(async (event: React.ClipboardEvent<HTMLDivElement>) => {
-    const items = event.clipboardData?.items;
-    if (!items) {
-      return;
-    }
-    const imageItems = Array.from(items).filter((item) => item.type.startsWith('image/'));
-    if (imageItems.length === 0) {
-      return;
-    }
-    event.preventDefault();
+  const uploadAttachments = useCallback(async (files: File[]) => {
     let successCount = 0;
-    for (const item of imageItems) {
-      const file = item.getAsFile();
-      if (file) {
-        const success = await handleAttachmentUpload(file);
-        if (success) {
-          successCount += 1;
-        }
-      }
+    for (const file of files) {
+      if (await handleAttachmentUpload(file)) successCount += 1;
     }
     if (successCount > 0) {
       messageApi.success(`已添加 ${successCount} 张图片`);
     }
   }, [handleAttachmentUpload, messageApi]);
-
-  const uploadProps = useMemo<UploadProps>(() => ({
-    multiple: true,
-    showUploadList: false,
-    beforeUpload: (file) => {
-      void (async () => {
-        const success = await handleAttachmentUpload(file as File);
-        if (success) {
-          messageApi.success('图片上传成功');
-        }
-      })();
-      return false;
-    },
-  }), [handleAttachmentUpload, messageApi]);
 
   const syncLinkedStyle = useCallback(async (values: SampleOrderFormValues, styleId: string) => {
     const [currentStyle, currentBom] = await Promise.all([
@@ -1237,9 +1203,12 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
       styleName: values.styleName.trim(),
       defaultUnit: values.unit,
       status: 'active',
-      detailImageUrls: [],
-      colors: preserveStructuredDimensions ? currentStyle.colors : colors,
-      sizes: preserveStructuredDimensions ? currentStyle.sizes : sizes,
+      detailImageUrls: currentStyle.detailImageUrls,
+      designerId: currentStyle.designerId,
+      remarks: currentStyle.remarks,
+      colors: currentStyle.colors,
+      sizes: currentStyle.sizes,
+      variants: currentStyle.variants,
       colorImages: preserveStructuredDimensions
         ? currentStyle.colorImages ?? {}
         : colorImagesEnabled ? colorImageMap : {},
@@ -1253,12 +1222,7 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
       styleName: savedDetail.styleName,
       unit: savedDetail.defaultUnit ?? values.unit,
     });
-    setColors(savedDetail.colors?.length ? savedDetail.colors : colors);
-    setSizes(savedDetail.sizes?.length ? savedDetail.sizes : sizes);
-    setColorImageMap(savedDetail.colorImages ?? {});
-    setColorImagesEnabled(Object.values(savedDetail.colorImages ?? {}).some((value) => Boolean(value)));
-    setSizeChartImage(savedDetail.sizeChartImageUrl ?? undefined);
-  }, [colorImageMap, colorImagesEnabled, colors, form, mainAttachment?.url, sizes, sizeChartImage]);
+  }, [colorImageMap, colorImagesEnabled, form, mainAttachment?.url, sizeChartImage]);
 
   const handleSubmit = useCallback(async () => {
     try {
@@ -1280,7 +1244,7 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
         sizes.map((size) => ({
           color,
           size,
-          quantity: matrix[color]?.[size] ?? 0,
+          quantity: getQuantity(matrix, color, size),
         })),
       );
 
@@ -1297,14 +1261,15 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
         }));
 
       const colorAttachments = colorImagesEnabled
-        ? colors
-            .filter((color) => Boolean(colorImageMap[color]))
-            .map((color, index) => ({
-              type: 'COLOR_IMAGE' as const,
-              url: colorImageMap[color]!,
-              color,
-              sortOrder: index,
-            }))
+        ? colors.flatMap((color) => {
+            const url = getColorImageUrl(colorImageMap, color);
+            return url ? [{ color, url }] : [];
+          }).map(({ color, url }, index) => ({
+            type: 'COLOR_IMAGE' as const,
+            url,
+            color,
+            sortOrder: index,
+          }))
         : [];
 
       const normalizedCosts = otherCosts
@@ -1602,7 +1567,9 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
                       </Space>
                     </Col>
                     <Col span={24}>
-                      <div
+                      <ImagePasteTarget
+                        label="附加图片，支持粘贴"
+                        onImages={uploadAttachments}
                         style={{
                           position: 'relative',
                           border: '1px dashed #d9d9d9',
@@ -1613,8 +1580,6 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
                           flexDirection: 'column',
                           gap: 12,
                         }}
-                        onPaste={handleImagePaste}
-                        role="presentation"
                       >
                         <Space direction="vertical" size={4}>
                           <Text strong>附加图片</Text>
@@ -1677,13 +1642,20 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
                             ))}
                           </div>
                         )}
-                        <Upload {...uploadProps}>
+                        <Upload
+                          multiple
+                          showUploadList={false}
+                          beforeUpload={(file, batch) => {
+                            if (file === batch[0]) void uploadAttachments(batch);
+                            return Upload.LIST_IGNORE;
+                          }}
+                        >
                           <Button type="dashed" block icon={<PlusOutlined />}>上传图片</Button>
                         </Upload>
                         <Text type="secondary" style={{ fontSize: 12 }}>
-                          支持鼠标拖拽、文件上传或 Ctrl + V 粘贴图片
+                          聚焦附加图片区后，可直接粘贴图片
                         </Text>
-                      </div>
+                      </ImagePasteTarget>
                     </Col>
                   </Row>
                 </Col>
@@ -1821,7 +1793,7 @@ const SampleOrderFormModal: React.FC<SampleOrderFormModalProps> = ({
                     <Col span={24}>
                       <div className="sample-order-color-images">
                       {colors.map((color) => {
-                        const image = colorImageMap[color];
+                        const image = getColorImageUrl(colorImageMap, color);
                         return (
                           <div key={color} className="sample-order-color-item">
                             <Text className="sample-order-color-label">{color}</Text>

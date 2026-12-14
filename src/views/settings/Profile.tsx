@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { UploadProps } from 'antd';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Avatar, Button, Card, Descriptions, Skeleton, Space, Typography, Upload, message } from 'antd';
 import { UploadOutlined, UserOutlined } from '@ant-design/icons';
 import { useUser } from '@clerk/clerk-react';
 import { isAxiosError } from 'axios';
 import settingsApi from '../../api/settings';
 import type { UserProfile } from '../../types/settings';
+import ImagePasteTarget from '../../components/upload/ImagePasteTarget';
 
 const { Text } = Typography;
 
@@ -68,6 +68,7 @@ const ProfileSettings = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [avatarLoading, setAvatarLoading] = useState(false);
+  const avatarUploading = useRef(false);
 
   const loadProfile = useCallback(
     async (identity?: ProfileIdentity) => {
@@ -124,15 +125,17 @@ const ProfileSettings = () => {
     void loadProfile(identity);
   }, [isUserLoaded, loadProfile, user]);
 
-  const handleAvatarUpload: UploadProps['beforeUpload'] = async (file) => {
+  const handleAvatarUpload = async (file: File) => {
+    if (avatarUploading.current) return Upload.LIST_IGNORE;
     if (!profile) {
       message.error('尚未加载个人资料，无法上传头像');
       return Upload.LIST_IGNORE;
     }
+    avatarUploading.current = true;
+    setAvatarLoading(true);
     try {
-      await validateAvatarFile(file as File);
-      setAvatarLoading(true);
-      const updated = await settingsApi.profile.updateAvatar({ userId: profile.id, file: file as File });
+      await validateAvatarFile(file);
+      const updated = await settingsApi.profile.updateAvatar({ userId: profile.id, file });
       setProfile(updated);
       message.success('头像已更新');
     } catch (error) {
@@ -145,6 +148,7 @@ const ProfileSettings = () => {
         message.error('更新头像失败');
       }
     } finally {
+      avatarUploading.current = false;
       setAvatarLoading(false);
     }
     return Upload.LIST_IGNORE;
@@ -165,14 +169,19 @@ const ProfileSettings = () => {
   return (
     <Card title="个人资料" variant="borderless" style={{ maxWidth: 720 }}>
       <Space align="start" size={32} wrap>
-        <div style={{ textAlign: 'center' }}>
+        <ImagePasteTarget
+          label="头像上传区，支持粘贴"
+          onImages={([file]) => void handleAvatarUpload(file)}
+          disabled={avatarLoading}
+          style={{ textAlign: 'center' }}
+        >
           <Avatar size={96} src={profile.avatar} icon={<UserOutlined />} />
-          <Upload showUploadList={false} beforeUpload={handleAvatarUpload} accept="image/*">
+          <Upload showUploadList={false} beforeUpload={handleAvatarUpload} accept="image/*" disabled={avatarLoading}>
             <Button type="link" icon={<UploadOutlined />} loading={avatarLoading} style={{ padding: 0 }}>
-              修改头像
+              选择或粘贴头像
             </Button>
           </Upload>
-        </div>
+        </ImagePasteTarget>
         <Descriptions column={1} colon>
           <Descriptions.Item label="姓名">
             <Text>{profile.name}</Text>

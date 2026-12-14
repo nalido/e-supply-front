@@ -21,7 +21,7 @@ import {
   Typography,
   Upload,
 } from "antd";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { podPrintSizeHistoryApi, podProductTemplateApi } from "../../api/pod-design";
 import type {
@@ -34,6 +34,10 @@ import type {
 import TemplateWorkflowEditor from "./TemplateWorkflowEditor";
 import ProductTemplateStatusTag from "./ProductTemplateStatusTag";
 import { emptyWorkflow, parseWorkflow } from "./template-workflow";
+import ImagePasteTarget from "../../components/upload/ImagePasteTarget";
+import { matchesImageAccept } from "../../components/upload/image-accept";
+
+const TEMPLATE_IMAGE_ACCEPT = "image/png,image/jpeg";
 
 const roleOptions = [
   { value: "PRODUCT_MAIN", label: "商品主图" },
@@ -55,6 +59,7 @@ const ProductTemplateWorkspace = () => {
   const [role, setRole] = useState<PodTemplateImageRole>("FRONT");
   const [name, setName] = useState("");
   const [uploading, setUploading] = useState(false);
+  const imageUploading = useRef(false);
   const [saving, setSaving] = useState(false);
   const [printSizeHistory, setPrintSizeHistory] = useState<PodPrintSizeHistory[]>([]);
   const [statusSaving, setStatusSaving] = useState(false);
@@ -150,6 +155,12 @@ const ProductTemplateWorkspace = () => {
   };
 
   const upload = async (file: File) => {
+    if (imageUploading.current) return Upload.LIST_IGNORE;
+    if (!matchesImageAccept(file, TEMPLATE_IMAGE_ACCEPT)) {
+      message.error("底图支持 PNG 或 JPG 格式");
+      return Upload.LIST_IGNORE;
+    }
+    imageUploading.current = true;
     setUploading(true);
     try {
       const result = await podProductTemplateApi.uploadImage(
@@ -166,6 +177,7 @@ const ProductTemplateWorkspace = () => {
     } catch {
       message.error("商品底图上传失败");
     } finally {
+      imageUploading.current = false;
       setUploading(false);
     }
     return Upload.LIST_IGNORE;
@@ -291,9 +303,16 @@ const ProductTemplateWorkspace = () => {
               <div className="pod-template-uploadbar">
                 <Select value={role} options={roleOptions} onChange={setRole} />
                 <Input value={name} placeholder="图片名称，例如：正面白底图" onChange={(event) => setName(event.target.value)} />
-                <Upload showUploadList={false} accept="image/png,image/jpeg" beforeUpload={upload}>
-                  <Button icon={<CloudUploadOutlined />} loading={uploading}>上传底图</Button>
-                </Upload>
+                <ImagePasteTarget
+                  className="image-paste-target--inline"
+                  label="底图上传区，支持粘贴"
+                  disabled={uploading}
+                  onImages={([file]) => void upload(file)}
+                >
+                  <Upload showUploadList={false} accept={TEMPLATE_IMAGE_ACCEPT} beforeUpload={upload} disabled={uploading}>
+                    <Button icon={<CloudUploadOutlined />} loading={uploading}>选择或粘贴底图</Button>
+                  </Upload>
+                </ImagePasteTarget>
               </div>
               <TemplateWorkflowEditor
                 template={template}

@@ -1,6 +1,6 @@
 import { ApartmentOutlined, ArrowLeftOutlined, CheckCircleOutlined, CloudUploadOutlined, DownloadOutlined, LinkOutlined, LockOutlined, QuestionCircleOutlined, RedoOutlined, RobotOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Card, Col, Empty, Form, Image, Input, Modal, Radio, Row, Select, Space, Steps, Tag, Timeline, Tooltip, Typography, Upload } from 'antd'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import podDesignApi, { podProductTemplateApi } from '../../api/pod-design'
 import stylesApi from '../../api/styles'
@@ -9,9 +9,12 @@ import type { PodAsset, PodDesignDraft, PodDesignStyle, PodFactoryStyleBindingDr
 import { PodDesignStatusTag } from './pod-design-display'
 import { parseWorkflow } from './template-workflow'
 import { formatDuration, generationResultDuration } from './pod-generation-time'
+import ImagePasteTarget from '../../components/upload/ImagePasteTarget'
+import { matchesImageAccept } from '../../components/upload/image-accept'
 
 type FormValues = Pick<PodDesignDraft, 'productTemplateId' | 'styleNo' | 'styleName' | 'categoryName' | 'description'>
 type FactoryFormValues = PodFactoryStyleBindingDraft
+const ARTWORK_ACCEPT = 'image/png'
 const MAX_ARTWORK_FILE_BYTES = 10 * 1024 * 1024
 const ARTWORK_FILE_TOO_LARGE_MESSAGE = '透明设计图不能超过 10MB，请压缩后重新上传'
 
@@ -36,6 +39,7 @@ const DesignStyleWorkspace = () => {
   const [artworks, setArtworks] = useState<Record<string, PodAsset>>({})
   const [saving, setSaving] = useState(false)
   const [uploadingPrintId, setUploadingPrintId] = useState<string>()
+  const artworkUploading = useRef(false)
   const [rendering, setRendering] = useState(false)
   const [retryingImageId, setRetryingImageId] = useState<number>()
   const [mainAssetId, setMainAssetId] = useState<number>()
@@ -115,19 +119,28 @@ const DesignStyleWorkspace = () => {
   }
 
   const upload = async (printId: string, file: File) => {
+    if (readOnly || artworkUploading.current) return Upload.LIST_IGNORE
+    if (!matchesImageAccept(file, ARTWORK_ACCEPT)) {
+      message.error('请上传透明 PNG 设计图')
+      return Upload.LIST_IGNORE
+    }
     if (file.size > MAX_ARTWORK_FILE_BYTES) {
       message.error(ARTWORK_FILE_TOO_LARGE_MESSAGE)
       return Upload.LIST_IGNORE
     }
-    const target = await save()
-    if (!target) return Upload.LIST_IGNORE
+    artworkUploading.current = true
     setUploadingPrintId(printId)
     try {
+      const target = await save()
+      if (!target) return Upload.LIST_IGNORE
       await podDesignApi.upload(target.id, 'SOURCE_IMAGE', file, printId)
       applyStyle(await podDesignApi.get(target.id))
       message.success('透明设计图已上传，旧生成结果已失效')
     } catch (caught) { message.error(uploadErrorMessage(caught)) }
-    finally { setUploadingPrintId(undefined) }
+    finally {
+      artworkUploading.current = false
+      setUploadingPrintId(undefined)
+    }
     return Upload.LIST_IGNORE
   }
 
@@ -288,7 +301,12 @@ const DesignStyleWorkspace = () => {
         : <Alert className="pod-factory-binding-alert" type="success" showIcon icon={<ApartmentOutlined />} message="审核已完成，可以生成工厂款式" description="选择新建工厂款式，或连接已有款式并创建一个全新的颜色 SKC；图片和尺码 SKU 会一次同步完成。" action={<Button type="primary" icon={<ApartmentOutlined />} onClick={openFactoryBinding}>生成工厂款式</Button>} />)}
       </Card></Col>
       <Col xs={24} xl={7}><Card className="pod-panel" title="印花设计图">
-        {!selectedTemplate ? <Empty description="选择模板后显示需要上传的印花" /> : requiredPrints.length === 0 ? <Empty description="这个模板尚未配置印花步骤" /> : <div className="pod-print-upload-list">{requiredPrints.map((print, index) => { const asset = artworks[print.id]; const uploading = uploadingPrintId === print.id; const usages = workflow.nodes.filter(node => node.type === 'PRINT' && node.printId === print.id).map(node => `${selectedTemplate.images.find(image => image.id === node.imageId)?.imageName ?? '商品图'} · ${node.name}`); return <Upload.Dragger key={print.id} showUploadList={false} disabled={readOnly || Boolean(uploadingPrintId)} accept="image/png" beforeUpload={file => upload(print.id, file)} className="pod-print-uploader" style={{ borderColor: print.color }}><div className="pod-print-uploader__heading"><span className="pod-print-number" style={{ background: print.color }}>{index + 1}</span><strong>{print.name}</strong><Tooltip trigger={['hover', 'click']} title={`使用位置：${usages.join('、')}`}><button type="button" className="pod-print-uploader__usage-help" aria-label={`查看${print.name}使用位置`} onClick={event => { event.preventDefault(); event.stopPropagation() }}><QuestionCircleOutlined /></button></Tooltip><Tag color={asset ? 'success' : 'default'}>{asset ? '已上传' : '待上传'}</Tag></div>{asset ? <img src={asset.deliveryUrl} alt={`${print.name}设计图`} /> : <CloudUploadOutlined className="pod-print-upload-icon" />}<p>{uploading ? '上传中…' : asset ? '点击更换设计图（透明 PNG，不超过 10MB）' : `上传${print.name}的透明 PNG（不超过 10MB）`}</p></Upload.Dragger>})}</div>}
+        {!selectedTemplate ? <Empty description="选择模板后显示需要上传的印花" /> : requiredPrints.length === 0 ? <Empty description="这个模板尚未配置印花步骤" /> : <div className="pod-print-upload-list">{requiredPrints.map((print, index) => { const asset = artworks[print.id]; const uploading = uploadingPrintId === print.id; const usages = workflow.nodes.filter(node => node.type === 'PRINT' && node.printId === print.id).map(node => `${selectedTemplate.images.find(image => image.id === node.imageId)?.imageName ?? '商品图'} · ${node.name}`); return <ImagePasteTarget
+          key={print.id}
+          label={`上传${print.name}，支持粘贴`}
+          disabled={readOnly || Boolean(uploadingPrintId)}
+          onImages={([file]) => void upload(print.id, file)}
+        ><Upload.Dragger showUploadList={false} disabled={readOnly || Boolean(uploadingPrintId)} accept={ARTWORK_ACCEPT} beforeUpload={file => upload(print.id, file)} className="pod-print-uploader" style={{ borderColor: print.color }}><div className="pod-print-uploader__heading"><span className="pod-print-number" style={{ background: print.color }}>{index + 1}</span><strong>{print.name}</strong><Tooltip trigger={['hover', 'click']} title={`使用位置：${usages.join('、')}`}><button type="button" className="pod-print-uploader__usage-help" aria-label={`查看${print.name}使用位置`} onClick={event => { event.preventDefault(); event.stopPropagation() }}><QuestionCircleOutlined /></button></Tooltip><Tag color={asset ? 'success' : 'default'}>{asset ? '已上传' : '待上传'}</Tag></div>{asset ? <img src={asset.deliveryUrl} alt={`${print.name}设计图`} /> : <CloudUploadOutlined className="pod-print-upload-icon" />}<p>{uploading ? '上传中…' : asset ? '点击更换设计图（透明 PNG，不超过 10MB）' : `上传${print.name}的透明 PNG（不超过 10MB）`}</p></Upload.Dragger></ImagePasteTarget>})}</div>}
         <Alert className="pod-ai-note" type="info" showIcon icon={<RobotOutlined />} message="生成任务在后台执行" description="刷新或离开页面不会重复创建任务；返回后可以继续查看每张图的状态。" />
         <Button block size="large" type="primary" icon={<RobotOutlined />} loading={rendering} disabled={readOnly || !selectedTemplate || !allPrintsUploaded || !capability?.available || renderableImages.length === 0 || rendering} onClick={() => void render()}>{rendering ? '生成中' : '生成'}</Button>
         {style && <Card size="small" title="发布准备检查" style={{ marginTop: 16 }}>{style.publishReadiness.ready ? <Alert type="success" showIcon message="资料完整，可提交审核" /> : <Space direction="vertical">{style.publishReadiness.blockers.map(item => <Tag color="orange" key={item}>{item}</Tag>)}</Space>}</Card>}

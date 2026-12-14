@@ -8,7 +8,7 @@ import type {
 } from '../types/style';
 import http from './http';
 import { requireNumericTenantId } from './request-context';
-import { sortColorValues, sortSizeValues } from '../utils/spec';
+import { getColorImageUrl, sortColorValues, sortSizeValues } from '../utils/spec';
 
 type BackendStyleStatus = 'ACTIVE' | 'INACTIVE';
 type BackendStyleVariant = {
@@ -121,7 +121,7 @@ const adaptMetadata = (payload: BackendMetadataResponse): StyleFormMeta => ({
 const adaptDetail = (payload: BackendStyleResponse): StyleDetailData => {
   const colorsSet = new Set<string>();
   const sizesSet = new Set<string>();
-  const colorImages: Record<string, string | undefined> = {};
+  const colorImages: Record<string, string | undefined> = Object.create(null);
   let sizeChartImageUrl: string | undefined;
   let detailImageUrls: string[] = [];
 
@@ -186,7 +186,7 @@ const buildVariants = (payload: StyleDetailSavePayload): BackendStyleVariantRequ
     .filter((variant) => colors.includes(variant.color ?? '') && sizes.includes(variant.size ?? ''))
     .map((variant) => {
       const attributes: Record<string, unknown> = { ...(variant.attributes ?? {}) };
-      const image = variant.color ? colorImages[variant.color] : undefined;
+      const image = variant.color ? getColorImageUrl(colorImages, variant.color) : undefined;
       if (image) {
         attributes.colorImageUrl = image;
       }

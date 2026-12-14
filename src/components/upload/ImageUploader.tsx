@@ -1,10 +1,11 @@
-import { Children, cloneElement, isValidElement, useEffect, useMemo, useState } from 'react';
+import { Children, cloneElement, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { Image, Modal, Upload, message } from 'antd';
-import type { RcFile, UploadFile } from 'antd/es/upload/interface';
-import type { UploadRequestOption as RcCustomRequestOptions } from 'rc-upload/lib/interface';
+import type { UploadFile, UploadProps } from 'antd/es/upload/interface';
 import { CloseOutlined, EyeOutlined, PlusOutlined } from '@ant-design/icons';
 import storageApi from '../../api/storage';
+import ImagePasteTarget from './ImagePasteTarget';
+import { matchesImageAccept } from './image-accept';
 import './ImageUploader.css';
 
 type ImageUploaderBaseProps = {
@@ -41,7 +42,7 @@ const toUrlArray = (value?: string | string[]) => {
   if (!value) {
     return [];
   }
-  return Array.isArray(value) ? value.filter(Boolean) : [value];
+  return (Array.isArray(value) ? value : [value]).filter((url) => typeof url === 'string' && url.trim());
 };
 
 const buildPreviewFiles = (value?: string | string[]): UploadFile[] =>
@@ -51,6 +52,10 @@ const buildPreviewFiles = (value?: string | string[]): UploadFile[] =>
     status: 'done',
     url,
   }));
+
+const getFileUrls = (files: UploadFile[]) =>
+  files.map((file) => file.url)
+    .filter((url): url is string => typeof url === 'string' && url.trim().length > 0);
 
 const rewritePreviewAnchors = (
   node: ReactNode,
@@ -112,19 +117,32 @@ const ImageUploader = ({
   const [previewIndex, setPreviewIndex] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [activeUid, setActiveUid] = useState<string>();
+  const inProgress = useRef(false);
+  const valueRevision = useRef(0);
+  const lastValue = useRef(JSON.stringify(toUrlArray(value)));
+  const displayedValue = useRef(lastValue.current);
+  const nextUploadId = useRef(0);
   const resolvedMaxCount = multiple ? (maxCount ?? MAX_MULTI_COUNT_DEFAULT) : 1;
   const previewUrls = fileList
     .map((item) => item.url ?? item.thumbUrl)
     .filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
 
   useEffect(() => {
+    const serializedValue = JSON.stringify(toUrlArray(value));
+    if (lastValue.current === serializedValue) return;
+    lastValue.current = serializedValue;
+    if (displayedValue.current === serializedValue) return;
+    valueRevision.current += 1;
+    displayedValue.current = serializedValue;
     setFileList(buildPreviewFiles(value));
   }, [value]);
 
-  const emitChange = (nextFileList: UploadFile[]) => {
-    const urls = nextFileList
-      .map((file) => file.url)
-      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  useEffect(() => () => { valueRevision.current += 1; }, []);
+
+  const updateFiles = (nextFileList: UploadFile[]) => {
+    const urls = getFileUrls(nextFileList);
+    displayedValue.current = JSON.stringify(urls);
+    setFileList(nextFileList);
     if (multiple) {
       (onChange as MultiImageUploaderProps['onChange'])?.(urls);
       return;
@@ -132,62 +150,65 @@ const ImageUploader = ({
     (onChange as SingleImageUploaderProps['onChange'])?.(urls[0]);
   };
 
-  const normalizeNextFileList = (nextFileList: UploadFile[]) => {
-    if (multiple) {
-      return nextFileList.slice(-resolvedMaxCount);
+  const uploadImages = async (files: File[]) => {
+    if (disabled || inProgress.current) return;
+    const slots = multiple ? Math.max(0, resolvedMaxCount - fileList.length) : 1;
+    const validFiles = files.filter((file) => {
+      if (!matchesImageAccept(file, accept)) {
+        message.error('请选择支持的图片格式');
+        return false;
+      }
+      if (maxSizeMB && file.size > maxSizeMB * 1024 * 1024) {
+        message.error(`文件大小不能超过 ${maxSizeMB}MB`);
+        return false;
+      }
+      return true;
+    });
+    if (validFiles.length > slots) {
+      message.warning(multiple ? `最多上传 ${resolvedMaxCount} 张图片` : '一次只能上传一张图片');
     }
-    return nextFileList.slice(-1);
-  };
+    const batch = validFiles.slice(0, slots);
+    if (!batch.length) return;
 
-  const handleUpload = async (options: RcCustomRequestOptions) => {
-    const rcFile = options.file as RcFile;
-    if (!rcFile) {
-      return;
-    }
-    if (maxSizeMB && rcFile.size > maxSizeMB * 1024 * 1024) {
-      message.error(`文件大小不能超过 ${maxSizeMB}MB`);
-      options.onError?.(new Error('文件过大'));
-      return;
-    }
-    const uid = rcFile.uid || `${Date.now()}`;
-    const uploadingFile: UploadFile = {
-      uid,
-      name: rcFile.name,
-      status: 'uploading',
-    };
+    const revision = valueRevision.current;
+    const uploadedFiles: UploadFile[] = [];
+    inProgress.current = true;
     setUploading(true);
-    setFileList((prev) => normalizeNextFileList(multiple ? [...prev, uploadingFile] : [uploadingFile]));
-
     try {
-      const result = await storageApi.upload(rcFile as File, { module });
-      setFileList((prev) => {
-        const next = normalizeNextFileList(
-          prev.map((file) => file.uid === uid
-            ? {
-                ...file,
-                status: 'done',
-                url: result.url,
-              }
-            : file),
-        );
-        emitChange(next);
-        return next;
-      });
-      options.onSuccess?.(result, new XMLHttpRequest());
-    } catch (error) {
-      console.error('上传图片失败', error);
-      message.error('上传图片失败，请稍后再试');
-      setFileList((prev) => prev.filter((file) => file.uid !== uid));
-      options.onError?.(error as Error);
+      for (const file of batch) {
+        if (valueRevision.current !== revision) break;
+        try {
+          const result = await storageApi.upload(file, { module });
+          nextUploadId.current += 1;
+          uploadedFiles.push({
+            uid: `uploaded-${nextUploadId.current}`,
+            name: file.name,
+            status: 'done',
+            url: result.url,
+          });
+        } catch {
+          message.error('上传图片失败，请稍后再试');
+        }
+      }
+      if (uploadedFiles.length && valueRevision.current === revision) {
+        const next = multiple ? [...fileList, ...uploadedFiles] : uploadedFiles;
+        updateFiles(next);
+      }
     } finally {
+      inProgress.current = false;
       setUploading(false);
     }
   };
 
+  const beforeUpload: UploadProps['beforeUpload'] = (file, batch) => {
+    if (file === batch[0]) void uploadImages(batch);
+    return Upload.LIST_IGNORE;
+  };
+
   const handleRemove = (target: UploadFile) => {
+    if (disabled || inProgress.current) return false;
     const next = fileList.filter((file) => file.uid !== target.uid);
-    setFileList(next);
-    emitChange(next);
+    updateFiles(next);
     return true;
   };
 
@@ -207,7 +228,7 @@ const ImageUploader = ({
     () => (
       <div className={compact ? 'image-uploader__upload-button image-uploader__upload-button--compact' : 'image-uploader__upload-button'}>
         <PlusOutlined />
-        {compact ? null : <div style={{ marginTop: 8 }}>上传</div>}
+        {compact ? null : <div style={{ marginTop: 8 }}>选择或粘贴图片</div>}
       </div>
     ),
     [compact],
@@ -216,7 +237,7 @@ const ImageUploader = ({
     () => (
       <div className="image-uploader__upload-button image-uploader__upload-button--gallery">
         <PlusOutlined />
-        <div>上传图片</div>
+        <div>选择或粘贴图片</div>
       </div>
     ),
     [],
@@ -264,7 +285,7 @@ const ImageUploader = ({
             >
               <EyeOutlined />
             </button>
-            {!disabled ? (
+            {!disabled && !uploading ? (
               <button
                 type="button"
                 className={`image-uploader__remove-button${activeUid === file.uid ? ' is-visible' : ''}`}
@@ -285,13 +306,13 @@ const ImageUploader = ({
   };
 
   return (
-    <div className={className}>
+    <ImagePasteTarget onImages={uploadImages} disabled={disabled} className={className}>
       <Upload
         listType="picture-card"
         fileList={fileList}
         maxCount={resolvedMaxCount}
         multiple={multiple}
-        customRequest={handleUpload}
+        beforeUpload={beforeUpload}
         onPreview={handlePreview}
         onRemove={handleRemove}
         itemRender={(originNode, file) => renderUploadItem(originNode, file, true)}
@@ -301,6 +322,7 @@ const ImageUploader = ({
       >
         {showUploadButton ? uploadButton : null}
       </Upload>
+      {uploading ? <div role="status">图片上传中…</div> : null}
       {hiddenCount > 0 ? (
         <button
           type="button"
@@ -321,22 +343,25 @@ const ImageUploader = ({
         width={720}
         onCancel={() => setGalleryOpen(false)}
       >
-        <Upload
-          listType="picture-card"
-          fileList={fileList}
-          maxCount={resolvedMaxCount}
-          multiple={multiple}
-          customRequest={handleUpload}
-          onPreview={handlePreview}
-          onRemove={handleRemove}
-          itemRender={(originNode, file) => renderUploadItem(originNode, file, false)}
-          accept={accept}
-          disabled={disabled || uploading}
-          showUploadList={{ showPreviewIcon: false, showRemoveIcon: false }}
-          className="image-uploader__gallery-upload"
-        >
-          {fileList.length >= resolvedMaxCount ? null : galleryUploadButton}
-        </Upload>
+        <ImagePasteTarget onImages={uploadImages} disabled={disabled} label="相册上传区，支持粘贴">
+          <Upload
+            listType="picture-card"
+            fileList={fileList}
+            maxCount={resolvedMaxCount}
+            multiple={multiple}
+            beforeUpload={beforeUpload}
+            onPreview={handlePreview}
+            onRemove={handleRemove}
+            itemRender={(originNode, file) => renderUploadItem(originNode, file, false)}
+            accept={accept}
+            disabled={disabled || uploading}
+            showUploadList={{ showPreviewIcon: false, showRemoveIcon: false }}
+            className="image-uploader__gallery-upload"
+          >
+            {fileList.length >= resolvedMaxCount ? null : galleryUploadButton}
+          </Upload>
+          {uploading ? <div role="status">图片上传中…</div> : null}
+        </ImagePasteTarget>
       </Modal>
       <Image.PreviewGroup
         items={previewImages}
@@ -356,7 +381,7 @@ const ImageUploader = ({
       {tips ? (
         <div style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: 12, marginTop: 8 }}>{tips}</div>
       ) : null}
-    </div>
+    </ImagePasteTarget>
   );
 };
 
